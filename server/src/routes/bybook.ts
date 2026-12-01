@@ -303,4 +303,49 @@ router.post('/tables', run(async () => {
   return { tables };
 }));
 
+/**
+ * Additions des tables où un client Bybook est installé (caisse Agora, LECTURE SEULE).
+ * Aucune donnée personnelle : salle, table, lignes, total, heures.
+ */
+const agora = async (path: string) => {
+  const r = await fetch(`${process.env.AGORA_URL ?? 'https://tournesols.eccicloud.es'}${path}`, { headers: { 'Api-Token': process.env.AGORA_TOKEN ?? '', Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(7000) });
+  if (!r.ok) throw new Error('agora ' + r.status);
+  return (await r.json()) as any;
+};
+type Bill = { gid: string; room: string; table: string; open: boolean; first: string; closed: string | null; total_cents: number; serie: string; lines: { n: string; q: number; c: number }[] };
+let bills: Bill[] = [], billsAt = 0, reading: Promise<Bill[]> | null = null;
+const c100 = (x: unknown) => Math.round(Number(x ?? 0) * 100);
+const toBill = (x: any, closed: string | null, serie: string): Bill => ({
+  gid: String(x.GlobalId), room: String(x.SaleCenter?.Name ?? ''), table: String(x.SaleCenter?.Location ?? ''), open: !closed, closed, serie,
+  first: [...(x.Lines ?? []).map((l: any) => String(l.CreationDate ?? ''))].filter(Boolean).sort()[0] ?? closed ?? '',
+  total_cents: c100(x.Totals?.GrossAmount),
+  lines: (x.Lines ?? []).slice(0, 80).map((l: any) => ({ n: String(l.ProductName ?? '').slice(0, 60), q: Number(l.Quantity ?? 1), c: c100(l.TotalAmount) })),
+});
+async function allBills(): Promise<Bill[]> {
+  if (Date.now() - billsAt < 8000) return bills;
+  reading ??= (async () => {
+    const t = ((await agora('/api/export/tickets')).Tickets ?? []) as any[], d = madrid().date;
+    // la journée de caisse peut rester ouverte au-delà de minuit : on lit aussi les veilles
+    const days = new Set([0, 1, 2].map((i) => new Date(Date.parse(d) - i * 864e5).toISOString().slice(0, 10)));
+    t.forEach((x) => { if (x.BusinessDay) days.add(String(x.BusinessDay).slice(0, 10)); });
+    const inv = (await Promise.all([...days].map((k) => agora(`/api/export/?business-day=${k}&filter=Invoices`)))).flatMap((j) => (j.Invoices ?? []) as any[]);
+    const out = t.map((x) => toBill(x, null, ''));
+    for (const i of inv) for (const x of i.InvoiceItems ?? []) out.push(toBill(x, String(i.Date), String(i.Serie ?? '')));
+    bills = out; billsAt = Date.now();
+    return out;
+  })().finally(() => { reading = null; });
+  return reading;
+}
+router.post('/bills', run(async (b) => {
+  const ask: { id: string; room: string; table: string; since: string; gids: string[] }[] = (Array.isArray(b.meals) ? b.meals : []).slice(0, 60)
+    .map((m: any) => ({ id: idOf(m), room: String(m.room ?? ''), table: String(m.table ?? ''), since: String(m.since ?? ''), gids: (Array.isArray(m.gids) ? m.gids : []).map(String).slice(0, 40) }));
+  if (!ask.length) return { meals: {} };
+  const ok = new Set((await q<any[]>(supabase.from('restaurant_reservations').select('id').eq('user_id', await profile()).eq('status', 'checked_in').in('id', ask.map((m) => m.id)))).map((r) => r.id));
+  const all = await allBills(), meals: Record<string, Bill[]> = {};
+  for (const m of ask) if (ok.has(m.id) && /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(m.since)) {
+    meals[m.id] = all.filter((x) => m.gids.includes(x.gid) || (x.room === m.room && x.table === m.table && x.first >= m.since)).slice(0, 40);
+  }
+  return { meals, at: new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' }).replace(' ', 'T') };
+}));
+
 export default router;
