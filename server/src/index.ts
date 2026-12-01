@@ -6,6 +6,7 @@ import emailsRouter from './routes/emails';
 import notificationsRouter from './routes/notifications';
 import menuRouter from './routes/menu';
 import socialRouter from './routes/social';
+import bybookRouter from './routes/bybook';
 import { startRemindersCron } from './cron/reminders';
 
 const app = express();
@@ -34,6 +35,7 @@ app.use('/api/emails', emailsRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/menu', menuRouter);
 app.use('/api/social', socialRouter);
+app.use('/api/bybook', bybookRouter); // essai Bybook : clé obligatoire
 
 // Health check
 app.get('/health', (_req, res) => {
