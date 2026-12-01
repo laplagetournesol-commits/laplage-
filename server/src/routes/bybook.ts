@@ -291,4 +291,16 @@ router.post('/status', run(async (b) => {
   return out;
 }));
 
+/** Tables de la caisse Agora (lecture seule), pour qu'un serveur ne tape jamais une table qui n'existe pas. */
+let tables: { room: string; table: string }[] = [], tablesAt = 0;
+router.post('/tables', run(async () => {
+  if (!tables.length || Date.now() - tablesAt > 10 * 60000) {
+    const r = await fetch(`${process.env.AGORA_URL ?? 'https://tournesols.eccicloud.es'}/api/export-master/?filter=SaleCenters`, { headers: { 'Api-Token': process.env.AGORA_TOKEN ?? '', Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error('agora ' + r.status);
+    const l = ((await r.json()) as any).SaleCenters.flatMap((c: any) => (c.SaleLocations ?? []).map((x: any) => ({ room: String(c.Name), table: String(x.Name) })));
+    if (l.length) { tables = l; tablesAt = Date.now(); }
+  }
+  return { tables };
+}));
+
 export default router;
