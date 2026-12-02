@@ -43,6 +43,7 @@ export function useWeather() {
 
   useEffect(() => {
     let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
 
     async function fetchWeather() {
       try {
@@ -63,7 +64,8 @@ export function useWeather() {
           description,
         });
       } catch {
-        // Silently fail — keep showing nothing
+        // Échec (réseau pas prêt au démarrage) : on réessaie dans 20 s au lieu d'attendre 15 min.
+        if (!cancelled) { clearTimeout(retry); retry = setTimeout(fetchWeather, 20 * 1000); }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -76,6 +78,7 @@ export function useWeather() {
     return () => {
       cancelled = true;
       clearInterval(interval);
+      clearTimeout(retry);
     };
   }, []);
 

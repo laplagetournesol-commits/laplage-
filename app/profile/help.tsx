@@ -34,14 +34,14 @@ function ContactItem({ icon, label, value, onPress }: {
 
 // Fallback values
 const DEFAULTS: Record<string, string> = {
-  contact_phone: '+34 952 000 000',
-  contact_phone_url: 'tel:+34952000000',
-  contact_email: 'contact@laplageroyale.com',
-  contact_whatsapp: '+34 600 000 000',
-  contact_whatsapp_url: 'https://wa.me/34600000000',
-  contact_instagram: '@laplageroyale',
-  contact_instagram_url: 'https://instagram.com/laplageroyale',
-  contact_address: 'Paseo Marítimo, 29602 Marbella, Málaga, Espagne',
+  contact_phone: '+34 615 677 260',
+  contact_phone_url: 'tel:+34615677260',
+  contact_email: 'laplagetournesol@gmail.com',
+  contact_whatsapp: '+34 615 677 260',
+  contact_whatsapp_url: 'https://wa.me/34615677260',
+  contact_instagram: '@laplagelestournesols',
+  contact_instagram_url: 'https://www.instagram.com/laplagelestournesols/',
+  contact_address: 'Av. España, s/n, 29680 Estepona, Málaga, Espagne',
   contact_hours: i18n.t('defaultContactHours'),
 };
 
@@ -108,7 +108,7 @@ export default function HelpScreen() {
             icon="call-outline"
             label={i18n.t('phone')}
             value={config.contact_phone}
-            onPress={() => Linking.openURL(config.contact_phone_url)}
+            onPress={() => Linking.openURL(/^tel:/.test(config.contact_phone_url) ? config.contact_phone_url : `tel:${config.contact_phone_url.replace(/[^+\d]/g, '')}`)}
           />
           <ContactItem
             icon="mail-outline"

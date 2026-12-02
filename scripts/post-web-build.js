@@ -109,7 +109,8 @@ function patchIndexHtml() {
     <meta name="twitter:description" content="${DESC}" />
     <meta name="twitter:image" content="${OG_IMAGE}" />
     <script type="application/ld+json">${jsonLd}</script>
-    <script type="application/ld+json">${faqLd}</script>`;
+    <script type="application/ld+json">${faqLd}</script>
+    <style>html,body{background:#FFF6EC;}</style>`;
 
   // lang="en" → "fr"
   html = html.replace('<html lang="en">', '<html lang="fr">');
@@ -124,7 +125,9 @@ function patchIndexHtml() {
   //    Les utilisateurs voient cette page comme écran de chargement (~100-300ms)
   //    avant que React prenne le relais.
   const landingCss = `
-    .lp-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#2c3e50;line-height:1.65;background:linear-gradient(180deg,#fdf8f0 0%,#fff 600px);min-height:100vh;}
+    .lp-wrap{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;}
+    .lp-splash{position:fixed;inset:0;background:#FFF6EC;display:flex;align-items:center;justify-content:center;z-index:1;}
+    .lp-splash img{width:220px;max-width:60vw;height:auto;opacity:.95;}
     .lp-container{max-width:980px;margin:0 auto;padding:32px 20px 64px;}
     .lp-hero{text-align:center;padding:48px 0 32px;border-bottom:1px solid #f0e4c8;margin-bottom:48px;}
     .lp-hero h1{font-size:34px;color:#C4943D;margin:0 0 16px;letter-spacing:-0.5px;line-height:1.2;}
@@ -150,6 +153,7 @@ function patchIndexHtml() {
   `;
 
   const landing = `
+    <div class="lp-splash" aria-hidden="true"><img src="/splash-logo.png" alt="" width="220" height="56"></div>
     <div id="seo-content" class="lp-wrap">
       <style>${landingCss.replace(/\s+/g,' ').trim()}</style>
       <div class="lp-container">
@@ -228,6 +232,8 @@ function patchIndexHtml() {
   // NB: le mettre en frère de #root le laissait visible/figé par-dessus l'app
   // (boutons morts) — à ne pas refaire.
   html = html.replace('<div id="root"></div>', `<div id="root">${landing}</div>`);
+  // Écran de chargement : fond crème + logo (avant : ancienne page de présentation visible une fraction de seconde).
+  fs.copyFileSync(path.join(__dirname, '..', 'assets', 'logo-tournesols.png'), path.join(DIST, 'splash-logo.png'));
 
   fs.writeFileSync(indexPath, html);
   console.log('[post-build] index.html patched (CSS + SEO dans #root + crawlable content)');

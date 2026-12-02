@@ -4,7 +4,7 @@
   "rewrites": [
     { "source": "/pay/(.*)", "destination": "/pay.html" },
     { "source": "/confirm/(.*)", "destination": "/confirm.html" },
-    { "source": "/((?!_expo|assets|favicon\\.ico|og-image\\.jpg|privacy\\.html|terms\\.html|support\\.html|pay\\.html|confirm\\.html|robots\\.txt|sitemap\\.xml|google[a-z0-9]+\\.html|es(?:/|$)|en(?:/|$)|fr(?:/|$)).*)", "destination": "/index.html" }
+    { "source": "/((?!_expo|assets|favicon\\.ico|og-image\\.jpg|splash-logo\\.png|privacy\\.html|terms\\.html|support\\.html|pay\\.html|confirm\\.html|robots\\.txt|sitemap\\.xml|google[a-z0-9]+\\.html|es(?:/|$)|en(?:/|$)|fr(?:/|$)).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

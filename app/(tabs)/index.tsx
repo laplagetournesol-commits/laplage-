@@ -21,6 +21,7 @@ import { useWeather, windDescription } from '@/shared/hooks/useWeather';
 import { supabase } from '@/shared/lib/supabase';
 import { GalleryCarousel } from '@/features/gallery/components/GalleryCarousel';
 import { Center, WideCol, WideRow, useWide } from '@/shared/web/responsive';
+import { Directions } from '@/features/home/components/Directions';
 
 const LANGS: Language[] = ['fr', 'es', 'en'];
 
@@ -107,7 +108,8 @@ export default function HomeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-        <View style={{ height: heroH }}>
+        {/* overflow hidden : sur iPad, la vidéo dépassait du cadre et se voyait plus bas. */}
+        <View style={{ height: heroH, overflow: 'hidden' }}>
           <Image source={require('../../assets/refonte/drone.jpg')} style={styles.heroImg} resizeMode="cover" accessibilityIgnoresInvertColors />
           {NativeHeroVideo && <NativeHeroVideo />}
           {wide ? (
@@ -187,6 +189,8 @@ export default function HomeScreen() {
               </TouchableOpacity>
             ))}
           </View>
+
+          <Directions wide={wide} />
 
           <WideRow style={{ alignItems: 'stretch' }}>
           <WideCol>

@@ -83,8 +83,9 @@ export function BeachMap({ sunbeds, selectedId, selectedIds, secondarySelectedId
   const { width: winW } = useWindowDimensions();
   const [width, setWidth] = useState(Math.min(winW, 560));
   const [side, setSide] = useState<0 | 1>(0);
-  // Site : les deux côtés ensemble dès que la fenêtre le permet (tablette, ordinateur).
-  const wide = useWide() || (Platform.OS === 'web' && winW >= 700);
+  // Les deux côtés ensemble dès que l'écran le permet : site sur tablette / ordinateur, et iPad
+  // (avant le 02/12, l'iPad prenait le plan téléphone étiré : petits parasols très espacés).
+  const wide = useWide() || winW >= 700;
   const [mapW, setMapW] = useState(Math.min(winW, WIDE_MAP_MAX));
 
   // Sens du plan, configurable en base (restaurant_settings / beach_map_rotation) : 180 = mer en haut.
