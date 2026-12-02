@@ -1,14 +1,6 @@
 import React, { useState, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-  Dimensions,
-  Modal,
-  StatusBar,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, FlatList, Dimensions, Modal, StatusBar, Platform, useWindowDimensions } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Image } from 'react-native';
 // import { Video, ResizeMode } from 'expo-av'; // Nécessite rebuild natif
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
 import { i18n } from '@/shared/i18n';
 import { useGalleryPhotos, GalleryItem } from '@/features/gallery/galleryData';
+import { Center, useContentWidth, useWide } from '@/shared/web/responsive';
 
 const GALLERY_LABEL_KEYS: Record<string, string> = {
   'Vue aérienne': 'galleryAerialView',
@@ -39,7 +32,7 @@ const translateLabel = (label: string) => GALLERY_LABEL_KEYS[label] ? i18n.t(GAL
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const COLUMN_GAP = 3;
 const NUM_COLUMNS = 3;
-const TILE_SIZE = (SCREEN_WIDTH - COLUMN_GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
+const TILE_SIZE = Math.floor((SCREEN_WIDTH - COLUMN_GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS) - 1;
 
 type Category = 'all' | 'plage' | 'restaurant' | 'details';
 
@@ -57,6 +50,23 @@ export default function GalleryScreen() {
   const { photos: galleryItems, loading } = useGalleryPhotos();
   const [activeCategory, setActiveCategory] = useState<Category>('all');
   const [fullscreenIndex, setFullscreenIndex] = useState<number | null>(null);
+  // Site : tailles calées sur la fenêtre réelle (et 4 colonnes dans le contenu centré sur grand écran).
+  const win = useWindowDimensions();
+  const wide = useWide();
+  const cw = useContentWidth();
+  const cols = wide ? 4 : NUM_COLUMNS;
+  const gap = wide ? 12 : COLUMN_GAP;
+  const tile = wide ? Math.floor((cw - gap * (cols - 1)) / cols) - 1 : TILE_SIZE;
+  const fsW = Platform.OS === 'web' ? win.width : SCREEN_WIDTH;
+  const fsH = Platform.OS === 'web' ? win.height : SCREEN_HEIGHT;
+  // Site : flèches précédent / suivant dans la visionneuse (pas de glisser à la souris).
+  const fsRef = useRef<FlatList<GalleryItem>>(null);
+  const fsPos = useRef(0);
+  const goFs = (dir: 1 | -1) => {
+    const next = Math.max(0, Math.min(filtered.length - 1, fsPos.current + dir));
+    fsPos.current = next;
+    fsRef.current?.scrollToOffset({ offset: next * fsW, animated: true });
+  };
 
   const filtered = activeCategory === 'all'
     ? galleryItems
@@ -68,16 +78,16 @@ export default function GalleryScreen() {
         <Image
           source={{ uri: item.image_url }}
           style={[styles.tile, {
-            marginRight: (index + 1) % NUM_COLUMNS === 0 ? 0 : COLUMN_GAP,
-            marginBottom: COLUMN_GAP,
-          }]}
+            marginRight: (index + 1) % cols === 0 ? 0 : gap,
+            marginBottom: gap,
+          }, wide && { width: tile, height: tile, borderRadius: 16 }]}
           resizeMode="cover"
           transition={200}
         />
         {item.type === 'video' && (
           <View style={[styles.videoBadge, {
-            marginRight: (index + 1) % NUM_COLUMNS === 0 ? 0 : COLUMN_GAP,
-          }]}>
+            marginRight: (index + 1) % cols === 0 ? 0 : gap,
+          }, wide && { width: tile, height: tile }]}>
             <Ionicons name="play-circle" size={28} color="rgba(255,255,255,0.9)" />
           </View>
         )}
@@ -86,11 +96,11 @@ export default function GalleryScreen() {
   );
 
   const renderFullscreenItem = ({ item }: { item: GalleryItem }) => (
-    <View style={styles.fullscreenSlide}>
+    <View style={[styles.fullscreenSlide, { width: fsW, height: fsH }]}>
       {/* TODO: ajouter Video quand expo-av sera rebuild */}
       <Image
         source={{ uri: item.image_url }}
-        style={styles.fullscreenImage}
+        style={[styles.fullscreenImage, { width: fsW, height: fsH * 0.75 }]}
         resizeMode="contain"
         transition={200}
       />
@@ -103,7 +113,8 @@ export default function GalleryScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+      <Center>
+      <View style={[styles.header, { paddingTop: insets.top + 4 }, wide && { paddingHorizontal: 0, paddingTop: 24 }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color={theme.text} />
         </TouchableOpacity>
@@ -112,7 +123,7 @@ export default function GalleryScreen() {
       </View>
 
       {/* Category filter */}
-      <View style={styles.filters}>
+      <View style={[styles.filters, wide && { paddingHorizontal: 0 }]}>
         {getCategoryLabels().map((cat) => (
           <TouchableOpacity
             key={cat.key}
@@ -134,15 +145,17 @@ export default function GalleryScreen() {
           </TouchableOpacity>
         ))}
       </View>
+      </Center>
 
       {/* Grid */}
       <FlatList
+        key={cols}
         data={filtered}
         renderItem={renderTile}
         keyExtractor={(item) => item.id}
-        numColumns={NUM_COLUMNS}
+        numColumns={cols}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.grid}
+        contentContainerStyle={[styles.grid, wide && { width: cw, alignSelf: 'center', paddingBottom: 48 }]}
       />
 
       {/* Fullscreen modal */}
@@ -150,6 +163,10 @@ export default function GalleryScreen() {
         <StatusBar hidden />
         <View style={styles.fullscreenContainer}>
           <FlatList
+            ref={fsRef}
+            onScroll={(e) => { fsPos.current = Math.round(e.nativeEvent.contentOffset.x / fsW); }}
+            scrollEventThrottle={32}
+            onLayout={() => { fsPos.current = fullscreenIndex ?? 0; }}
             data={filtered}
             renderItem={renderFullscreenItem}
             keyExtractor={(item) => item.id}
@@ -158,11 +175,21 @@ export default function GalleryScreen() {
             showsHorizontalScrollIndicator={false}
             initialScrollIndex={fullscreenIndex ?? 0}
             getItemLayout={(_, index) => ({
-              length: SCREEN_WIDTH,
-              offset: SCREEN_WIDTH * index,
+              length: fsW,
+              offset: fsW * index,
               index,
             })}
           />
+          {Platform.OS === 'web' && filtered.length > 1 && (
+            <>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="◀" style={[styles.navBtn, { left: 16 }]} onPress={() => goFs(-1)}>
+                <Ionicons name="chevron-back" size={30} color="#fff" />
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="▶" style={[styles.navBtn, { right: 16 }]} onPress={() => goFs(1)}>
+                <Ionicons name="chevron-forward" size={30} color="#fff" />
+              </TouchableOpacity>
+            </>
+          )}
           <TouchableOpacity
             style={[styles.closeBtn, { top: insets.top + 10 }]}
             onPress={() => setFullscreenIndex(null)}
@@ -196,6 +223,7 @@ const styles = StyleSheet.create({
   },
   filters: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     paddingHorizontal: 16,
     paddingBottom: 12,
     gap: 8,
@@ -256,6 +284,10 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '700',
+  },
+  navBtn: {
+    position: 'absolute', top: '50%', marginTop: -26, width: 52, height: 52, borderRadius: 26,
+    backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center',
   },
   closeBtn: {
     position: 'absolute',

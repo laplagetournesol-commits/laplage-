@@ -1,16 +1,7 @@
+import { KeyboardScreen, ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-  Modal,
-  Switch,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Modal, Switch } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Image } from 'expo-image';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -263,6 +254,7 @@ export default function ShopManagementScreen() {
 
       {/* === FORMULAIRE AJOUT/EDIT === */}
       <Modal visible={showForm} animationType="slide" presentationStyle="pageSheet">
+        <KeyboardScreen>
         <View style={[styles.formScreen, { backgroundColor: theme.background }]}>
           <View style={[styles.formHeader, { borderBottomColor: theme.cardBorder }]}>
             <TouchableOpacity onPress={() => setShowForm(false)}>
@@ -355,6 +347,7 @@ export default function ShopManagementScreen() {
             />
           </ScrollView>
         </View>
+        </KeyboardScreen>
       </Modal>
     </View>
   );

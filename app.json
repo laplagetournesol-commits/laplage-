@@ -2,7 +2,7 @@
   "expo": {
     "name": "Les Tournesols",
     "slug": "laplagetournesols",
-    "version": "1.5.6",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "tournesol",
@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lestournesols.app",
-      "buildNumber": "74"
+      "buildNumber": "76"
     },
     "android": {
       "adaptiveIcon": {
@@ -26,7 +26,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.lestournesols.app",
-      "versionCode": 1,
+      "versionCode": 75,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -41,6 +41,7 @@
       "expo-apple-authentication",
       "expo-localization",
       "./plugins/scenes-ios.js",
+      "./plugins/android-build.js",
       [
         "expo-notifications",
         {
@@ -55,9 +56,8 @@
           },
           "android": {
             "compileSdkVersion": 36,
-            "targetSdkVersion": 34,
-            "minSdkVersion": 24,
-            "kotlinVersion": "2.0.21"
+            "targetSdkVersion": 36,
+            "minSdkVersion": 24
           }
         }
       ],

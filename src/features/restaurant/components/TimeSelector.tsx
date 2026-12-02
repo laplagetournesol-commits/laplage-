@@ -1,5 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { useSunMode } from '@/shared/theme';
 import { colors } from '@/shared/theme/colors';
 import { supabase } from '@/shared/lib/supabase';
@@ -155,6 +157,8 @@ export function TimeSelector({ selectedTime, selectedDate, onSelect }: TimeSelec
       )}
       <ScrollView
         horizontal
+        wrapOnWide
+        style={{ flexGrow: 0, flexShrink: 0 }}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.container}
       >
@@ -177,8 +181,8 @@ export function TimeSelector({ selectedTime, selectedDate, onSelect }: TimeSelec
               style={[
                 styles.timeItem,
                 {
-                  backgroundColor: isSelected ? colors.brand : theme.card,
-                  borderColor: isSelected ? colors.brand : theme.cardBorder,
+                  backgroundColor: isSelected ? colors.deepSea : theme.card,
+                  borderColor: isSelected ? colors.deepSea : theme.cardBorder,
                   opacity: isBlocked ? 0.4 : 1,
                 },
               ]}
@@ -211,12 +215,12 @@ export function TimeSelector({ selectedTime, selectedDate, onSelect }: TimeSelec
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     gap: 8,
     paddingVertical: 8,
   },
   closedBanner: {
-    marginHorizontal: 16,
+    marginHorizontal: 20,
     marginBottom: 4,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -232,8 +236,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 28,
+    borderWidth: 0,
     minWidth: 60,
   },
   timeText: {
@@ -244,7 +248,7 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   periodText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
     marginTop: 2,
   },

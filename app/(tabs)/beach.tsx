@@ -1,17 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { View, StyleSheet, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
-import { colors } from '@/shared/theme/colors';
+import { colors, palette } from '@/shared/theme/colors';
 import { i18n } from '@/shared/i18n';
 import { apiCall } from '@/shared/lib/api';
 import { supabase } from '@/shared/lib/supabase';
@@ -25,6 +19,7 @@ import { DateSelector } from '@/features/beach/components/DateSelector';
 import { SunbedSheet } from '@/features/beach/components/SunbedSheet';
 import { Badge } from '@/shared/ui/Badge';
 import { useAuth } from '@/contexts/AuthContext';
+import { Center, useWide } from '@/shared/web/responsive';
 
 export default function BeachScreen() {
   const { theme } = useSunMode();
@@ -42,6 +37,7 @@ export default function BeachScreen() {
   const { ensurePhone, phoneGate } = usePhoneGate();
   const { user } = useAuth();
   const [sheetVisible, setSheetVisible] = useState(false);
+  const wide = useWide();
 
   const selectedSet = new Set(booking.selectedSunbeds.map((sb) => sb.id));
 
@@ -139,6 +135,12 @@ export default function BeachScreen() {
   const showFloatingBar = selectedCount > 0 && !sheetVisible;
   const selHasBed = booking.selectedSunbeds.some((sb) => sb.is_double);
   const selAllCL = booking.selectedSunbeds.length > 0 && booking.selectedSunbeds.every((sb) => sb.zone.zone_type === 'chaise_longue');
+  const nbBeds = booking.selectedSunbeds.filter((sb) => sb.is_double).length;
+  const nbOthers = selectedCount - nbBeds;
+  // Sélection mélangée (lit + transat) : on compte chaque sorte séparément.
+  const mixedLabel = nbBeds > 0 && nbOthers > 0
+    ? `${nbBeds} ${nbBeds > 1 ? i18n.t('beds') : i18n.t('bed')} + ${nbOthers} ${nbOthers > 1 ? (i18n.t('sunbeds') ?? 'transats') : i18n.t('sunbed')}`
+    : null;
   const floatingNoun = selHasBed
     ? (selectedCount > 1 ? i18n.t('beds') : i18n.t('bed'))
     : selAllCL
@@ -146,9 +148,10 @@ export default function BeachScreen() {
       : (selectedCount > 1 ? (i18n.t('sunbeds') ?? 'transats') : i18n.t('sunbed'));
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    <View style={[styles.screen, { backgroundColor: palette.sand }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 4, backgroundColor: theme.background }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: palette.sand }, wide && { paddingTop: 24 }]}>
+        <Center max={1060}>
         {fromMood && (
           <TouchableOpacity onPress={() => router.push('/mood')} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Ionicons name="arrow-back" size={22} color={theme.text} />
@@ -157,7 +160,7 @@ export default function BeachScreen() {
         )}
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.title, { color: theme.text }]}>{i18n.t('theBeach')}</Text>
+            <Text style={[styles.title, { color: theme.text }, wide && { fontSize: 44 }]}>{i18n.t('theBeach')}</Text>
             <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
               {i18n.t('chooseSunbed')}
             </Text>
@@ -171,6 +174,7 @@ export default function BeachScreen() {
         </View>
 
         <DateSelector selectedDate={booking.date} onSelect={booking.setDate} />
+        </Center>
       </View>
 
       {/* Carte interactive */}
@@ -199,10 +203,10 @@ export default function BeachScreen() {
 
       {/* Barre flottante de sélection */}
       {showFloatingBar && (
-        <View style={[styles.floatingBar, { backgroundColor: theme.background, borderTopColor: theme.cardBorder, paddingBottom: insets.bottom + 12 }]}>
+        <View style={[styles.floatingBar, { backgroundColor: theme.card }, wide && styles.floatingBarWide]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.floatingCount, { color: theme.text }]}>
-              {selectedCount} {floatingNoun}
+              {mixedLabel ?? `${selectedCount} ${floatingNoun}`}
             </Text>
             <Text style={[styles.floatingTotal, { color: theme.textSecondary }]}>
               {i18n.t('total')} : <Text style={{ color: colors.brand, fontWeight: '700' }}>{booking.basePrice}€</Text>
@@ -275,7 +279,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 4,
   },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: 0.5 },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -1 },
   subtitle: { fontSize: 13, marginTop: 2 },
   loadingContainer: {
     flex: 1,
@@ -286,27 +290,33 @@ const styles = StyleSheet.create({
   loadingText: { fontSize: 14 },
   floatingBar: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderTopWidth: 1,
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    left: 16,
+    right: 16,
+    bottom: 6,
+    borderRadius: 38,
+    minHeight: 72,
+    paddingLeft: 24,
+    paddingRight: 10,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  floatingCount: { fontSize: 14, fontWeight: '700' },
-  floatingTotal: { fontSize: 12, marginTop: 2 },
+  floatingBarWide: {
+    left: '50%' as any, right: undefined, width: 640, marginLeft: -320, bottom: 28,
+    boxShadow: '0 10px 32px rgba(51,21,14,0.22)',
+  } as any,
+  floatingCount: { fontSize: 16, fontWeight: '800' },
+  floatingTotal: { fontSize: 14, marginTop: 2 },
   clearBtn: { paddingHorizontal: 8 },
   clearText: { fontSize: 13, fontWeight: '600' },
   confirmBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: 20,
+    height: 52,
+    borderRadius: 26,
   },
-  confirmText: { color: colors.white, fontSize: 14, fontWeight: '700' },
+  confirmText: { color: colors.white, fontSize: 16, fontWeight: '700' },
 });

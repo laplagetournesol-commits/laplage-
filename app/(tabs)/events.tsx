@@ -1,15 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  RefreshControl,
-  Image,
-  ImageBackground,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, Image, ImageBackground } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,10 +14,11 @@ import { Button } from '@/shared/ui/Button';
 import { useEvents } from '@/features/events/hooks/useEvents';
 import type { Event, EventCategory } from '@/shared/types';
 import { i18n } from '@/shared/i18n';
+import { Center, useContentWidth, useWide, WEB_FILL } from '@/shared/web/responsive';
 
 const CATEGORY_CONFIG: Record<EventCategory, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string }> = {
   pool_party: { label: 'Pool Party', icon: 'water', color: '#7EC8E3' },
-  dj_set: { label: 'DJ Set', icon: 'musical-notes', color: '#9B59B6' },
+  dj_set: { label: 'DJ Set', icon: 'musical-notes', color: '#A3324A' },
   dinner_show: { label: 'Dinner Show', icon: 'restaurant', color: colors.terracotta },
   brunch: { label: 'Brunch', icon: 'cafe', color: colors.sage },
   private: { label: i18n.t('categoryPrivate'), icon: 'lock-closed', color: colors.gray[500] },
@@ -55,6 +48,11 @@ export default function EventsScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const { events, loading, refresh } = useEvents(filter);
   const [refreshing, setRefreshing] = useState(false);
+  // Site sur grand écran : grille de cartes (2 ou 3 colonnes) dans le contenu centré.
+  const wide = useWide();
+  const cw = useContentWidth();
+  const cols = cw >= 1000 ? 3 : 2;
+  const cardW = (cw - 24 * (cols - 1)) / cols;
 
   const filters: { key: Filter; label: string }[] = [
     { key: 'all', label: i18n.t('allFilter') },
@@ -85,32 +83,38 @@ export default function EventsScreen() {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {/* Header with background photo */}
       <ImageBackground
-        source={require('../../assets/pool-view.jpg')}
+        imageStyle={WEB_FILL}
+        source={require('../../assets/refonte/terrasse.jpg')}
         style={styles.headerBg}
         resizeMode="cover"
       >
         <LinearGradient
           colors={[
-            'rgba(0,0,0,0.35)',
-            theme.period === 'night' ? 'rgba(15,27,45,0.9)' : 'rgba(253,248,240,0.85)',
+            'rgba(51,21,14,0.8)',
+            theme.period === 'night' ? 'rgba(15,27,45,0.9)' : 'rgba(51,21,14,0.35)',
           ]}
           style={StyleSheet.absoluteFill}
         />
-        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-          <Text style={[styles.title, { color: theme.period === 'night' ? colors.white : theme.text }]}>
+        <View style={[styles.header, { paddingTop: insets.top + 8 }, wide && styles.headerWide]}>
+          <Center>
+          <Text style={[styles.title, { color: colors.white }, wide && { fontSize: 56, letterSpacing: -1.6 }]}>
             {i18n.t('events')}
           </Text>
-          <Text style={[styles.subtitle, { color: theme.period === 'night' ? 'rgba(255,255,255,0.7)' : theme.textSecondary }]}>
+          <Text style={[styles.subtitle, { color: colors.white }, wide && { fontSize: 18 }]}>
             {monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}
           </Text>
+          </Center>
         </View>
       </ImageBackground>
 
       {/* Filtres */}
+      <Center>
       <ScrollView
         horizontal
+        wrapOnWide
+        style={{ flexGrow: 0, flexShrink: 0 }}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filters}
+        contentContainerStyle={[styles.filters, wide && { paddingHorizontal: 0, marginTop: 20, marginBottom: 20 }]}
       >
         {filters.map((f) => (
           <TouchableOpacity
@@ -139,6 +143,7 @@ export default function EventsScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      </Center>
 
       {/* Liste des événements */}
       {loading && events.length === 0 ? (
@@ -157,12 +162,14 @@ export default function EventsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
+          contentContainerStyle={{ paddingHorizontal: wide ? 0 : 20, paddingBottom: wide ? 56 : 32 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={theme.accent} />
           }
         >
+          <Center>
+          <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 24 } : undefined}>
           {events.map((event) => {
             const cat = CATEGORY_CONFIG[event.category] ?? CATEGORY_CONFIG.special;
             const fillRate = event.tickets_sold / event.capacity;
@@ -171,6 +178,7 @@ export default function EventsScreen() {
             return (
               <TouchableOpacity
                 key={event.id}
+                style={wide ? { width: cardW } : undefined}
                 activeOpacity={0.8}
                 onPress={() => handleOpenEvent(event)}
               >
@@ -292,6 +300,8 @@ export default function EventsScreen() {
               </TouchableOpacity>
             );
           })}
+          </View>
+          </Center>
         </ScrollView>
       )}
     </View>
@@ -302,13 +312,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   headerBg: { overflow: 'hidden' },
   header: { paddingHorizontal: 20, paddingBottom: 12 },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: 0.5 },
+  headerWide: { paddingHorizontal: 0, height: 300, justifyContent: 'flex-end', paddingBottom: 40 },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -1 },
   subtitle: { fontSize: 14, marginTop: 4 },
   filters: { paddingHorizontal: 20, gap: 8, marginBottom: 16, flexDirection: 'row' },
   filterChip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
   },
   filterLabel: { fontSize: 13, fontWeight: '600' },

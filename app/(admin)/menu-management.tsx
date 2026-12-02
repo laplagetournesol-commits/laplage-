@@ -1,17 +1,7 @@
+import { KeyboardScreen, ScrollView } from '@/shared/ui/Keyboard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  Switch,
-  Alert,
-  ActivityIndicator,
-  Modal,
-  TextInput,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, RefreshControl, Switch, Alert, ActivityIndicator, Modal } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Image } from 'expo-image';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -313,6 +303,7 @@ export default function MenuManagementScreen() {
 
       {/* Éditeur catégorie : noms FR/ES/EN */}
       <Modal visible={!!editFam} transparent animationType="slide" onRequestClose={() => setEditFam(null)}>
+        <KeyboardScreen>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: theme.background }]}>
             <View style={styles.modalHead}>
@@ -337,10 +328,12 @@ export default function MenuManagementScreen() {
             </TouchableOpacity>
           </View>
         </View>
+        </KeyboardScreen>
       </Modal>
 
       {/* Éditeur article : ingrédients + photo */}
       <Modal visible={!!editItem} transparent animationType="slide" onRequestClose={() => setEditItem(null)}>
+        <KeyboardScreen>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: theme.background }]}>
             <View style={styles.modalHead}>
@@ -394,6 +387,7 @@ export default function MenuManagementScreen() {
             </TouchableOpacity>
           </View>
         </View>
+        </KeyboardScreen>
       </Modal>
     </View>
   );

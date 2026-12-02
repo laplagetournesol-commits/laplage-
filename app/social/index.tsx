@@ -1,15 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, RefreshControl } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, router } from 'expo-router';
@@ -42,7 +34,7 @@ interface Conn {
 }
 
 const ONLINE = '#22C55E';
-const ACCENT = '#E8730C'; // ambre « coucher de soleil »
+const ACCENT = '#D63A22'; // ambre « coucher de soleil »
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function SocialScreen() {

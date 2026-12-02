@@ -1,5 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 let QRCode: any = null;
 if (Platform.OS !== 'web') {
   QRCode = require('react-native-qrcode-svg').default;
@@ -58,7 +60,7 @@ export function ReservationQRCode({
       <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
         <View style={styles.content}>
           {/* Ticket card */}
-          <View style={[styles.card, { backgroundColor: theme.backgroundSecondary }]}>
+          <View style={[styles.card, { backgroundColor: colors.cream }]}>
             {/* Header */}
             <View style={styles.cardHeader}>
               <View>
@@ -95,8 +97,11 @@ export function ReservationQRCode({
               {i18n.t('presentQRReservation')}
             </Text>
 
-            {/* Dashed separator */}
-            <View style={[styles.separator, { borderColor: theme.cardBorder }]} />
+            <View style={styles.tear}>
+              <View style={[styles.notch, { left: -16, backgroundColor: theme.card }]} />
+              <View style={[styles.separator, { borderColor: '#D8BFA9' }]} />
+              <View style={[styles.notch, { right: -16, backgroundColor: theme.card }]} />
+            </View>
 
             {/* Details */}
             <View style={styles.detailsGrid}>
@@ -138,30 +143,32 @@ export function ReservationQRCode({
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 8 },
-  card: { borderRadius: 16, overflow: 'hidden' },
+  card: { borderRadius: 36, overflow: 'hidden' },
   cardHeader: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  title: { fontSize: 18, fontWeight: '700' },
+  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
   subtitle: { fontSize: 13, marginTop: 2 },
   badges: { flexDirection: 'row', gap: 6 },
   qrContainer: {
     alignSelf: 'center',
     padding: 16,
-    borderRadius: 14,
+    borderRadius: 24,
     marginHorizontal: 16,
   },
   webQrFallback: { alignItems: 'center', gap: 10, padding: 16 },
   webQrCode: { fontSize: 11, color: '#666', textAlign: 'center', fontFamily: 'monospace' },
   qrHint: { fontSize: 12, textAlign: 'center', marginTop: 12 },
+  tear: { justifyContent: 'center' },
+  notch: { position: 'absolute', width: 32, height: 32, borderRadius: 16 },
   separator: {
     borderBottomWidth: 1.5,
     borderStyle: 'dashed',
-    marginVertical: 14,
-    marginHorizontal: 16,
+    marginVertical: 18,
+    marginHorizontal: 26,
   },
   detailsGrid: { paddingHorizontal: 16, gap: 12 },
   detailItem: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  detailLabel: { fontSize: 11 },
-  detailValue: { fontSize: 13, fontWeight: '600' },
+  detailLabel: { fontSize: 13 },
+  detailValue: { fontSize: 15, fontWeight: '700' },
   priceFooter: { borderTopWidth: 1, marginTop: 14, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 16, gap: 6 },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between' },
   priceLabel: { fontSize: 13 },

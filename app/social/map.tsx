@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BeachMap } from '@/features/beach/components/BeachMap';
@@ -7,7 +8,7 @@ import { supabase } from '@/shared/lib/supabase';
 import { useSunMode } from '@/shared/theme';
 import { i18n } from '@/shared/i18n';
 
-const ACCENT = '#E8730C';
+const ACCENT = '#D63A22';
 
 /** Plan de la plage en consultation, avec le transat d'une personne surligné. */
 export default function SocialMapScreen() {

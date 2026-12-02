@@ -1,20 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  FlatList,
-  TouchableOpacity,
-  TextInput,
-  Switch,
-  Alert,
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Switch, Alert, ActivityIndicator, Image, Modal, Platform } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -260,9 +247,8 @@ export default function EventFormScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{
         title: isEditing ? 'Modifier événement' : 'Nouvel événement',
@@ -627,7 +613,7 @@ export default function EventFormScreen() {
           </View>
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

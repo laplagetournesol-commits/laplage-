@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, TouchableOpacity, Platform, Linking, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, TouchableOpacity, Platform, Linking, StyleSheet } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { apiCall } from '@/shared/lib/api';
 

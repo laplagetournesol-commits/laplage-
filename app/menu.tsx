@@ -1,5 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, Dimensions, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, Image, Dimensions, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +9,7 @@ import { useSunMode } from '@/shared/theme';
 import { i18n } from '@/shared/i18n';
 import { supabase } from '@/shared/lib/supabase';
 
-const { width } = Dimensions.get('window');
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const PLAT_PHOTOS = [
   require('../assets/plats/plat-1.png'),
@@ -28,6 +30,9 @@ const MENU_RATIO = 2573 / 3638;
 export default function MenuScreen() {
   const { theme } = useSunMode();
   const insets = useSafeAreaInsets();
+  // Site : largeur réelle de la fenêtre (suit le redimensionnement).
+  const { width: winW } = useWindowDimensions();
+  const width = Platform.OS === 'web' ? winW : SCREEN_WIDTH;
 
   // Carte pilotable depuis la base (restaurant_settings / menu_page), SANS rebuild.
   // Multilingue : la valeur peut être { url, es, fr, en }. On affiche l'image de la

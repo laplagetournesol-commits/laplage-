@@ -1,18 +1,7 @@
+import { KeyboardScreen, ScrollView } from '@/shared/ui/Keyboard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  Modal,
-  TextInput,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Keyboard,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Modal, Alert, KeyboardAvoidingView, Platform, Keyboard } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -345,7 +334,7 @@ export default function OrderScreen() {
 
       {/* Récap + paiement */}
       <Modal visible={checkout} transparent animationType="slide" onRequestClose={() => setCheckout(false)}>
-        <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardScreen style={styles.overlayBg}><View style={styles.overlay}>
           <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: insets.bottom + 16 }]}>
             <View style={styles.sheetHead}>
               <Text style={[styles.sheetTitle, { color: theme.text }]}>{i18n.t('orderYourOrder') ?? 'Ta commande'}</Text>
@@ -441,7 +430,7 @@ export default function OrderScreen() {
             )}
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </View></KeyboardScreen>
       </Modal>
     </View>
   );
@@ -475,7 +464,8 @@ const styles = StyleSheet.create({
   cartCountTxt: { color: '#fff', fontWeight: '800' },
   cartBarTxt: { color: '#fff', fontWeight: '800', fontSize: 16, flex: 1 },
   cartBarTotal: { color: '#fff', fontWeight: '800', fontSize: 16 },
-  overlay: { flex: 1, backgroundColor: '#00000066', justifyContent: 'flex-end' },
+  overlayBg: { backgroundColor: '#00000066' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, gap: 12, maxHeight: '88%' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetTitle: { fontSize: 20, fontWeight: '800' },

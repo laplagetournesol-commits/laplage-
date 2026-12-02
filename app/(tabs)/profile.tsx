@@ -1,14 +1,8 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  ImageBackground,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, ImageBackground, Platform } from 'react-native';
+import { Text } from '@/shared/ui/Text';
+import { Parasol } from '@/shared/ui/Parasol';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +17,7 @@ import { Button } from '@/shared/ui/Button';
 import type { SunPeriod } from '@/shared/theme/colors';
 import { i18n, useLanguage, LANGUAGE_LABELS } from '@/shared/i18n';
 import type { Language } from '@/shared/i18n';
+import { WEB_FILL } from '@/shared/web/responsive';
 
 const VIP_COLORS = {
   standard: colors.gray[400],
@@ -159,6 +154,7 @@ export default function ProfileScreen() {
     return (
       <View style={[styles.screen, { backgroundColor: theme.background }]}>
         <ImageBackground
+          imageStyle={WEB_FILL}
           source={require('../../assets/profile-bg.jpg')}
           style={styles.noAuthBg}
           resizeMode="cover"
@@ -219,20 +215,12 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Profile header with background photo */}
-        <ImageBackground
-          source={require('../../assets/profile-bg.jpg')}
-          style={styles.profileHeaderBg}
-          resizeMode="cover"
-        >
-          <LinearGradient
-            colors={[
-              'rgba(0,0,0,0.3)',
-              theme.period === 'night' ? 'rgba(15,27,45,0.85)' : 'rgba(253,248,240,0.8)',
-            ]}
-            style={StyleSheet.absoluteFill}
-          />
+        <View style={[styles.profileHeaderBg, { backgroundColor: colors.deepSea, overflow: 'hidden' }]}>
+          <View style={{ position: 'absolute', alignSelf: 'center', top: -250 }} pointerEvents="none">
+            <Parasol size={620} c1="#16707A" c2="#0E5A63" n={14} hub={false} />
+          </View>
           <View style={[styles.profileHeader, { paddingTop: insets.top + 16 }]}>
-            <View style={[styles.avatar, { backgroundColor: colors.sunYellow }]}>
+            <View style={[styles.avatar, { backgroundColor: colors.cream }]}>
               <Text style={styles.avatarText}>
                 {(profile?.full_name || '?')[0].toUpperCase()}
               </Text>
@@ -240,7 +228,7 @@ export default function ProfileScreen() {
             <Text style={[styles.profileName, { color: colors.white }]}>
               {profile?.full_name ?? i18n.t('userDefault')}
             </Text>
-            <Text style={[styles.profileEmail, { color: 'rgba(255,255,255,0.7)' }]}>
+            <Text style={[styles.profileEmail, { color: 'rgba(255,255,255,0.9)' }]}>
               {user.email}
             </Text>
             <View style={styles.badgeRow}>
@@ -251,7 +239,7 @@ export default function ProfileScreen() {
               />
             </View>
           </View>
-        </ImageBackground>
+        </View>
 
         {/* Stats */}
         <View style={styles.section}>

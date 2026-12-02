@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { i18n } from '@/shared/i18n';
+import { i18n, useLanguage } from '@/shared/i18n';
 
 // Estepona coordinates
 const LAT = 36.4267;
@@ -38,6 +38,7 @@ function windDescription(speed: number): string {
 
 export function useWeather() {
   const [weather, setWeather] = useState<WeatherData | null>(null);
+  const { locale } = useLanguage();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -78,7 +79,10 @@ export function useWeather() {
     };
   }, []);
 
-  return { weather, loading, windDescription };
+  // Libellé recalculé à chaque rendu : il suit la langue choisie (et pas celle du premier chargement).
+  const translated = weather ? { ...weather, ...interpretWeatherCode(weather.weatherCode) } : null;
+  void locale;
+  return { weather: translated, loading, windDescription };
 }
 
 export { windDescription };

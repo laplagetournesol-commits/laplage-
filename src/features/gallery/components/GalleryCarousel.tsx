@@ -1,18 +1,13 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Image, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSunMode } from '@/shared/theme';
 import { i18n } from '@/shared/i18n';
 import { useGalleryCarousel } from '../galleryData';
+import { useWide } from '@/shared/web/responsive';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.72;
@@ -39,6 +34,10 @@ export function GalleryCarousel() {
   const { theme } = useSunMode();
   const router = useRouter();
   const { photos, loading } = useGalleryCarousel();
+  // Site sur grand écran : cartes plus grandes, de taille fixe (pas calée sur la fenêtre).
+  const wide = useWide();
+  const cardW = wide ? 380 : CARD_WIDTH;
+  const cardH = wide ? 260 : CARD_HEIGHT;
 
   if (loading) {
     return (
@@ -50,8 +49,8 @@ export function GalleryCarousel() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.text }]}>{i18n.t('discoverBeach')}</Text>
+      <View style={[styles.header, wide && { paddingHorizontal: 0, marginBottom: 16 }]}>
+        <Text style={[styles.title, { color: theme.text }, wide && { fontSize: 24 }]}>{i18n.t('discoverBeach')}</Text>
         <TouchableOpacity onPress={() => router.push('/gallery')}>
           <Text style={[styles.seeAll, { color: theme.accent }]}>{i18n.t('seeAll')}</Text>
         </TouchableOpacity>
@@ -59,9 +58,9 @@ export function GalleryCarousel() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, wide && { paddingLeft: 0, paddingRight: 0 }]}
         decelerationRate="fast"
-        snapToInterval={CARD_WIDTH + 12}
+        snapToInterval={cardW + 12}
       >
         {photos.map((photo) => (
           <TouchableOpacity
@@ -69,7 +68,7 @@ export function GalleryCarousel() {
             activeOpacity={0.9}
             onPress={() => router.push('/gallery')}
           >
-            <View style={[styles.card, { backgroundColor: theme.card }]}>
+            <View style={[styles.card, { backgroundColor: theme.card }, wide && { width: cardW, height: cardH, borderRadius: 24 }]}>
               <Image
                 source={{ uri: photo.image_url }}
                 style={styles.image}

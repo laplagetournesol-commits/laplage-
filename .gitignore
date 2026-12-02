@@ -56,3 +56,4 @@ DOC/
 # macOS AppleDouble metadata
 ._*
 .DS_Store
+.env*

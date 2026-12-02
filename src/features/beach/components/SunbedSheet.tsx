@@ -1,5 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
@@ -113,6 +115,14 @@ export function SunbedSheet({
       ? (sunbedCount > 1 ? i18n.t('chaisesLongues') : i18n.t('chaiseLongue'))
       : (sunbedCount > 1 ? (i18n.t('sunbeds') ?? 'transats') : i18n.t('sunbed'));
 
+  // Lits et transats mélangés : « 1 Bed + 1 Transat » plutôt que « 2 Beds ».
+  const mixLabel = (list: typeof sunbeds) => {
+    const b = list.filter((sb) => sb.is_double).length;
+    const o = list.length - b;
+    if (b === 0 || o === 0) return null;
+    return `${b} ${b > 1 ? i18n.t('beds') : i18n.t('bed')} + ${o} ${o > 1 ? (i18n.t('sunbeds') ?? 'transats') : i18n.t('sunbed')}`;
+  };
+
   const handleBook = async () => {
     if (!user) {
       router.push('/(auth)/login');
@@ -141,7 +151,7 @@ export function SunbedSheet({
   };
 
   const title =
-    step === 'select' ? `${sunbedCount} ${sunbedNoun}` :
+    step === 'select' ? (mixLabel(sunbeds) ?? `${sunbedCount} ${sunbedNoun}`) :
     step === 'addons' ? i18n.t('optionsExtras') :
     i18n.t('confirmation');
 
@@ -173,7 +183,7 @@ export function SunbedSheet({
                 const isBed = item.sunbed.is_double;
                 const isChaiseLongue = item.sunbed.zone.zone_type === 'chaise_longue';
                 const titleLabel = isBed
-                  ? item.sunbed.label
+                  ? `${i18n.t('bed')} ${item.sunbed.label}`
                   : isChaiseLongue
                     ? `${i18n.t('chaiseLongueCap')} ${item.sunbed.label}`
                     : `${i18n.t('sunbed')} ${item.sunbed.label}`;
@@ -212,9 +222,9 @@ export function SunbedSheet({
                   </View>
                 </View>
                 <View style={styles.priceCompact}>
-                  <Text style={[styles.priceValueBig, { color: colors.brand }]}>{basePrice}€</Text>
+                  <Text style={[styles.priceValueBig, { color: colors.brand }]}>{totalPrice}€</Text>
                   <Text style={[styles.priceDetail, { color: theme.textSecondary }]}>
-                    {hasBed ? i18n.t('bed') : `${sunbedCount} ${sunbedNoun}`}
+                    {mixLabel(sunbeds) ?? (hasBed ? i18n.t('bed') : `${sunbedCount} ${sunbedNoun}`)}
                   </Text>
                 </View>
               </View>
@@ -458,6 +468,8 @@ export function SunbedSheet({
             const snapHasBed = snapshot.sunbeds.some((sb) => sb.is_double);
             const snapAllCL = snapshot.sunbeds.every((sb) => sb.zone.zone_type === 'chaise_longue');
             const n = snapshot.sunbeds.length;
+            const mixed = mixLabel(snapshot.sunbeds);
+            if (mixed) return mixed;
             if (snapHasBed) return n > 1 ? `${n} ${i18n.t('beds')}` : i18n.t('bed');
             if (snapAllCL) return n > 1 ? `${n} ${i18n.t('chaisesLongues')}` : `${i18n.t('chaiseLongueCap')} ${snapshot.sunbeds[0].label}`;
             return n > 1 ? `${n} ${i18n.t('sunbeds') ?? 'transats'}` : `${i18n.t('sunbed')} ${snapshot.sunbeds[0].label}`;

@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View,
-  TextInput,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  type TextInputProps,
-  type ViewStyle,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, type TextInputProps, type ViewStyle } from 'react-native';
+import { TextInput, Text } from '@/shared/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
 import { colors } from '@/shared/theme/colors';
@@ -77,7 +70,7 @@ export function Input({
           ]}
         />
         {secureTextEntry && (
-          <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+          <TouchableOpacity hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }} onPress={() => setShowPassword(!showPassword)}>
             <Ionicons
               name={showPassword ? 'eye-off-outline' : 'eye-outline'}
               size={18}
@@ -104,10 +97,10 @@ const styles = StyleSheet.create({
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 12,
+    borderRadius: 26,
     borderWidth: 1.5,
     paddingHorizontal: 14,
-    height: 50,
+    height: 52,
   },
   icon: {
     marginRight: 10,

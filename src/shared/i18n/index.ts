@@ -9,6 +9,8 @@ const deviceLocale = Localization.getLocales()[0]?.languageCode ?? 'fr';
 i18n.locale = ['fr', 'es', 'en'].includes(deviceLocale) ? deviceLocale : 'en';
 i18n.enableFallback = true;
 i18n.defaultLocale = 'en';
+// Les écrans remplacent eux-mêmes {{variable}} : ne pas écrire « [missing … value] ».
+i18n.missingPlaceholder = (_i18n, placeholder) => placeholder;
 
 export { i18n };
 export { translations } from './translations';

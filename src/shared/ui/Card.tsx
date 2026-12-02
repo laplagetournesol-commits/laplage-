@@ -32,15 +32,15 @@ export function Card({ children, style, padded = true, elevated = true }: CardPr
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 28,
+    borderWidth: 0,
     overflow: 'hidden',
   },
   padded: {
     padding: 16,
   },
   elevated: {
-    shadowColor: '#000',
+    shadowColor: '#33150E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 12,

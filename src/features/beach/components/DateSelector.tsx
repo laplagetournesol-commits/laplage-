@@ -1,11 +1,14 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
 import { colors } from '@/shared/theme/colors';
 import { i18n } from '@/shared/i18n';
 import { formatLocalDate } from '@/shared/lib/date';
 import { CalendarPicker } from '@/shared/ui/CalendarPicker';
+import { useFocusEffect } from 'expo-router';
 
 interface DateSelectorProps {
   selectedDate: string;
@@ -34,6 +37,8 @@ function getNext14Days(): { date: string; dayName: string; dayNum: string; month
 export function DateSelector({ selectedDate, onSelect }: DateSelectorProps) {
   const { theme } = useSunMode();
   const [calendarOpen, setCalendarOpen] = useState(false);
+  // Ferme le calendrier quand on quitte l'écran (lien, notification) : sinon il reste affiché par-dessus l'écran suivant.
+  useFocusEffect(React.useCallback(() => () => setCalendarOpen(false), []));
   const days = getNext14Days();
   const isFarDate = selectedDate && !days.some((d) => d.date === selectedDate);
 
@@ -41,6 +46,8 @@ export function DateSelector({ selectedDate, onSelect }: DateSelectorProps) {
     <>
       <ScrollView
         horizontal
+        wrapOnWide
+        style={{ flexGrow: 0, flexShrink: 0 }}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.container}
       >
@@ -134,16 +141,16 @@ function formatShortDate(d: string): string {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     gap: 8,
     paddingVertical: 8,
   },
   dayItem: {
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 30,
+    borderWidth: 0,
     minWidth: 56,
   },
   dayName: {
@@ -153,10 +160,10 @@ const styles = StyleSheet.create({
   },
   dayNum: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   month: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '500',
     marginTop: 2,
   },

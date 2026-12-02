@@ -1,17 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Switch,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Platform, Switch } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -72,6 +62,38 @@ export default function AdminBookingScreen() {
     setSelectedId(null);
     setSelectedSunbedIds(new Set());
   }, [date, type, time]);
+
+  // Auto-remplissage client : quand on saisit un téléphone déjà connu, on
+  // retrouve le nom + l'email d'une résa précédente (plage ou resto) pour ne
+  // pas ressaisir. On ne remplit QUE les champs encore vides (pas d'écrasement
+  // de ce que l'admin vient de taper). Débounce 500 ms.
+  useEffect(() => {
+    const phone = guestPhone.trim();
+    if (phone.length < 8) return;
+    let active = true;
+    const t = setTimeout(async () => {
+      for (const tbl of ['beach_reservations', 'restaurant_reservations']) {
+        const { data } = await supabase
+          .from(tbl)
+          .select('guest_name, guest_email')
+          .eq('guest_phone', phone)
+          .not('guest_name', 'is', null)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (!active) return;
+        if (data?.guest_name) {
+          setGuestName((prev) => (prev.trim() ? prev : data.guest_name));
+          if (data.guest_email) setGuestEmail((prev) => (prev.trim() ? prev : data.guest_email));
+          return;
+        }
+      }
+    }, 500);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [guestPhone]);
 
   const handleSelectSunbed = (sunbed: Sunbed & { zone: BeachZone } & { isReserved: boolean }) => {
     if (sunbed.isReserved) return;
@@ -261,10 +283,8 @@ export default function AdminBookingScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
     >
       <Stack.Screen
         options={{
@@ -350,11 +370,11 @@ export default function AdminBookingScreen() {
         <PhoneInput
           value={guestPhone}
           onChangeText={setGuestPhone}
-          containerStyle={{ marginTop: 8, marginBottom: 0 }}
+          containerStyle={{ marginTop: 8, marginBottom: 0, marginHorizontal: 20 }}
         />
 
         <TextInput
-          style={[styles.input, { color: theme.text, backgroundColor: theme.card, borderColor: theme.cardBorder, marginTop: 8 }]}
+          style={[styles.input, { color: theme.text, backgroundColor: theme.card, borderColor: theme.cardBorder, marginTop: 8, marginHorizontal: 20 }]}
           placeholder="Email (optionnel)"
           placeholderTextColor={theme.textSecondary}
           value={guestEmail}
@@ -367,7 +387,7 @@ export default function AdminBookingScreen() {
         <TextInput
           style={[styles.input, {
             color: theme.text, backgroundColor: theme.card, borderColor: theme.cardBorder,
-            marginTop: 8, minHeight: 72, textAlignVertical: 'top', paddingTop: 12,
+            marginTop: 8, marginHorizontal: 20, minHeight: 72, textAlignVertical: 'top', paddingTop: 12,
           }]}
           placeholder="Notes (allergies, demandes particulières…)"
           placeholderTextColor={theme.textSecondary}
@@ -378,7 +398,7 @@ export default function AdminBookingScreen() {
 
         {/* Demander le paiement à l'ami (plage) */}
         {type === 'beach' && (
-          <View style={{ marginTop: 12, padding: 12, borderRadius: 12, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, gap: 8 }}>
+          <View style={{ marginTop: 12, marginHorizontal: 20, padding: 14, borderRadius: 24, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.cardBorder, gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={{ color: theme.text, fontWeight: '700' }}>Demander le paiement à l'ami</Text>
@@ -499,7 +519,7 @@ export default function AdminBookingScreen() {
           </TouchableOpacity>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

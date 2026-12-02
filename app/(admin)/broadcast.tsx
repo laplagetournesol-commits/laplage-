@@ -1,16 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Platform } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -202,9 +193,8 @@ export default function BroadcastScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{
         title: 'Broadcast',
@@ -368,7 +358,7 @@ export default function BroadcastScreen() {
           ))
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

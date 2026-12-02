@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Modal } from '@/shared/ui/Modal';
 import { PhoneInput } from '@/shared/ui/PhoneInput';
 import { Button } from '@/shared/ui/Button';

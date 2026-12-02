@@ -1,13 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-  ImageBackground,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, ImageBackground } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { useLocalSearchParams, Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,10 +18,11 @@ import { SecretCodeModal } from '@/features/events/components/SecretCodeModal';
 import { useAuth } from '@/contexts/AuthContext';
 import type { EventCategory, EventTicket } from '@/shared/types';
 import { i18n } from '@/shared/i18n';
+import { Center, WideCol, WideRow, useWide, WEB_FILL } from '@/shared/web/responsive';
 
 const CATEGORY_CONFIG: Record<EventCategory, { label: string; icon: keyof typeof Ionicons.glyphMap; color: string }> = {
   pool_party: { label: 'Pool Party', icon: 'water', color: '#7EC8E3' },
-  dj_set: { label: 'DJ Set', icon: 'musical-notes', color: '#9B59B6' },
+  dj_set: { label: 'DJ Set', icon: 'musical-notes', color: '#A3324A' },
   dinner_show: { label: 'Dinner Show', icon: 'restaurant', color: colors.terracotta },
   brunch: { label: 'Brunch', icon: 'cafe', color: colors.sage },
   private: { label: i18n.t('categoryPrivate'), icon: 'lock-closed', color: colors.gray[500] },
@@ -83,6 +78,8 @@ export default function EventDetailScreen() {
   const [selectedTicket, setSelectedTicket] = useState<EventTicket | null>(null);
 
   const countdown = useCountdown(event?.date ?? '', event?.start_time ?? '00:00');
+  // Site sur grand écran : grande photo, puis deux colonnes (infos | tarifs + réservation).
+  const wide = useWide();
 
   // Fetch user's tickets on mount
   useEffect(() => {
@@ -103,6 +100,13 @@ export default function EventDetailScreen() {
   const cat = CATEGORY_CONFIG[event.category] ?? CATEGORY_CONFIG.special;
   const fillRate = event.tickets_sold / event.capacity;
   const isSoldOut = event.tickets_sold >= event.capacity;
+  // Événement passé (ouvert par un lien direct) : plus de réservation possible.
+  const nowD = new Date();
+  const todayStr = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`;
+  const isOver = event.date < todayStr
+    || (event.date === todayStr && !!event.end_time && event.end_time > (event.start_time ?? '00:00') && new Date(`${event.date}T${event.end_time}`).getTime() < nowD.getTime());
+  const blocked = isSoldOut || isOver;
+  const ctaTitle = isOver ? i18n.t('statusCompleted') : isSoldOut ? i18n.t('full') : (event.is_secret && !secretUnlocked ? i18n.t('codeRequired') : i18n.t('reserve'));
   const isFree = event.standard_price === 0;
   const hasVip = event.vip_price != null && event.vip_price > 0;
 
@@ -136,17 +140,19 @@ export default function EventDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero header with background photo */}
         <ImageBackground
-          source={event.flyer_url ? { uri: event.flyer_url } : require('../../assets/club-view.jpg')}
-          style={[styles.heroBg, { paddingTop: insets.top + 8 }]}
+          imageStyle={WEB_FILL}
+          source={event.flyer_url ? { uri: event.flyer_url } : require('../../assets/refonte/cocktail.jpg')}
+          style={[styles.heroBg, { paddingTop: insets.top + 8 }, wide && styles.heroWide]}
           resizeMode="cover"
         >
           <LinearGradient
-            colors={[cat.color + 'AA', cat.color + 'DD', cat.color + '99']}
+            colors={['rgba(51,21,14,0.75)', 'rgba(51,21,14,0.45)', 'rgba(51,21,14,0.8)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
 
+          <Center>
           {/* Back button */}
           <TouchableOpacity
             onPress={() => router.back()}
@@ -166,18 +172,22 @@ export default function EventDetailScreen() {
               {event.category === 'private' && <Badge label={i18n.t('categoryPrivate')} variant="vip" size="sm" />}
             </View>
 
-            <Text style={styles.heroTitle}>{event.title}</Text>
+            <Text style={[styles.heroTitle, wide && { fontSize: 56, letterSpacing: -1.4 }]}>{event.title}</Text>
 
             {/* Countdown */}
             <View style={styles.countdownRow}>
               <Ionicons name="timer-outline" size={16} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.countdownText}>{countdown}</Text>
+              <Text style={styles.countdownText}>{isOver ? i18n.t('statusCompleted') : countdown}</Text>
             </View>
           </View>
+          </Center>
         </ImageBackground>
 
         {/* Body */}
-        <View style={styles.body}>
+        <Center>
+        <View style={[styles.body, wide && { paddingHorizontal: 0, marginTop: 0, paddingTop: 36 }]}>
+          <WideRow gap={40}>
+          <WideCol flex={3}>
           {/* Info cards */}
           <View style={[styles.infoCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
             <View style={styles.infoRow}>
@@ -241,6 +251,8 @@ export default function EventDetailScreen() {
             </View>
           )}
 
+          </WideCol>
+          <WideCol flex={2}>
           {/* Pricing */}
           <View style={styles.pricingSection}>
             <Text style={[styles.sectionTitle, { color: theme.text }]}>{i18n.t('pricing')}</Text>
@@ -287,13 +299,28 @@ export default function EventDetailScreen() {
             </TouchableOpacity>
           )}
 
+          {/* Grand écran : réservation dans la colonne, pas en barre fixe. */}
+          {wide && !myTicket && (
+            <Button
+              title={ctaTitle}
+              onPress={handleReserve}
+              disabled={blocked}
+              size="lg"
+              variant={event.is_secret && !secretUnlocked ? 'outline' : 'primary'}
+              icon={event.is_secret && !secretUnlocked ? <Ionicons name="lock-closed" size={16} color={theme.accent} /> : undefined}
+            />
+          )}
+          </WideCol>
+          </WideRow>
+
           {/* Spacer for button */}
-          <View style={{ height: 100 }} />
+          <View style={{ height: wide ? 56 : 100 }} />
         </View>
+        </Center>
       </ScrollView>
 
       {/* Fixed bottom CTA */}
-      {!myTicket && (
+      {!myTicket && !wide && (
         <View style={[styles.bottomCta, { backgroundColor: theme.background, paddingBottom: insets.bottom + 12 }]}>
           <View style={styles.ctaRow}>
             <View>
@@ -307,9 +334,9 @@ export default function EventDetailScreen() {
               )}
             </View>
             <Button
-              title={isSoldOut ? i18n.t('full') : (event.is_secret && !secretUnlocked ? i18n.t('codeRequired') : i18n.t('reserve'))}
+              title={ctaTitle}
               onPress={handleReserve}
-              disabled={isSoldOut}
+              disabled={blocked}
               size="lg"
               variant={event.is_secret && !secretUnlocked ? 'outline' : 'primary'}
               icon={event.is_secret && !secretUnlocked
@@ -359,6 +386,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   heroBg: { paddingBottom: 32, paddingHorizontal: 20, overflow: 'hidden' },
+  heroWide: { paddingHorizontal: 0, minHeight: 380, justifyContent: 'flex-end', paddingBottom: 48, paddingTop: 28 },
   backBtn: {
     width: 40,
     height: 40,

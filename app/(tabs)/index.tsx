@@ -1,39 +1,31 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  ImageBackground,
-  Image,
-  TouchableOpacity,
-  Dimensions,
-  Platform,
-} from 'react-native';
-import { router } from 'expo-router';
+import { View, StyleSheet, Image, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { Text } from '@/shared/ui/Text';
+import { Parasol } from '@/shared/ui/Parasol';
 import { useSunMode } from '@/shared/theme';
-import { colors } from '@/shared/theme/colors';
+import { palette } from '@/shared/theme/colors';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
-import { AnimatedEntry, AnimatedScale } from '@/shared/ui/AnimatedEntry';
+import { AnimatedEntry } from '@/shared/ui/AnimatedEntry';
 import { i18n } from '@/shared/i18n';
 import { useLanguage } from '@/shared/i18n/LanguageContext';
 import type { Language } from '@/shared/i18n/translations';
 import { useWeather, windDescription } from '@/shared/hooks/useWeather';
 import { supabase } from '@/shared/lib/supabase';
 import { GalleryCarousel } from '@/features/gallery/components/GalleryCarousel';
+import { Center, WideCol, WideRow, useWide } from '@/shared/web/responsive';
 
-const { width, height } = Dimensions.get('window');
+const LANGS: Language[] = ['fr', 'es', 'en'];
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
+// Vidéo drone en fond (natif) ; photo drone sur le web et pendant le chargement.
 const droneVideoSource = require('../../assets/gallery/drone-video-1.mp4');
-
-// Native video component — separated to avoid conditional hook calls
 let NativeHeroVideo: React.ComponentType | null = null;
 if (Platform.OS !== 'web') {
   const { useVideoPlayer, VideoView } = require('expo-video');
@@ -43,52 +35,21 @@ if (Platform.OS !== 'web') {
       p.muted = true;
       p.play();
     });
-
+    // Android : la vidéo reprend quand on revient sur l'accueil (sinon image noire après un changement d'onglet).
+    useFocusEffect(React.useCallback(() => {
+      try { player.play(); } catch {}
+    }, [player]));
     return (
-      <VideoView
-        player={player}
-        style={styles.bgImage}
-        contentFit="cover"
-        nativeControls={false}
-        allowsFullscreen={false}
-        allowsPictureInPicture={false}
-      />
+      <VideoView player={player} style={styles.heroImg} contentFit="cover" nativeControls={false} allowsFullscreen={false} allowsPictureInPicture={false} surfaceType="textureView" />
     );
   };
 }
 
-function HeroVideo() {
-  if (Platform.OS === 'web') {
-    return <Image source={require('../../assets/splash-icon.png')} style={styles.bgImage} resizeMode="cover" />;
-  }
-  return NativeHeroVideo ? <NativeHeroVideo /> : null;
-}
-
-function QuickAction({
-  icon,
-  label,
-  onPress,
-  color,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  color: string;
-}) {
-  const { theme } = useSunMode();
+function BigParasol({ label, c1, c2, size, onPress }: { label: string; c1: string; c2: string; size: number; onPress: () => void }) {
   return (
-    <TouchableOpacity style={[styles.quickAction, { backgroundColor: theme.card }]} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.quickActionIcon, { backgroundColor: color + '20' }]}>
-        <Ionicons name={icon} size={22} color={color} />
-      </View>
-      <Text
-        style={[styles.quickActionLabel, { color: theme.text }]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-      >
-        {label}
-      </Text>
+    <TouchableOpacity accessibilityRole="button" style={{ flex: 1, alignItems: 'center', gap: 4 }} onPress={onPress} activeOpacity={0.75}>
+      <Parasol size={size} c1={c1} c2={c2} />
+      <Text style={[styles.bigLabel, size < 100 && { fontSize: 15 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -97,15 +58,11 @@ export default function HomeScreen() {
   const { theme, period } = useSunMode();
   const { user, profile } = useAuth();
   const insets = useSafeAreaInsets();
-
+  const { width, height } = useWindowDimensions();
   const { weather } = useWeather();
   const { locale, setLanguage } = useLanguage();
-
-  const LANGS: { key: Language; flag: string }[] = [
-    { key: 'fr', flag: '🇫🇷' },
-    { key: 'es', flag: '🇪🇸' },
-    { key: 'en', flag: '🇬🇧' },
-  ];
+  // Site sur grand écran : mise en page de site (la barre du haut porte logo, langues et profil).
+  const wide = useWide();
 
   const [featuredEvent, setFeaturedEvent] = useState<any>(null);
   useEffect(() => {
@@ -127,596 +84,227 @@ export default function HomeScreen() {
     supabase.from('social_profiles').select('photo_url').eq('user_id', user.id).maybeSingle().then(({ data }) => setAvatarUrl(data?.photo_url ?? null));
   }, [user?.id]);
 
+  // Salutation et libellé selon l'heure réelle (le thème, lui, reste en clair).
+  const h = new Date().getHours();
+  const clockPeriod: typeof period = h >= 6 && h < 12 ? 'morning' : h >= 12 && h < 19 ? 'day' : h >= 19 && h < 22 ? 'sunset' : 'night';
   const greeting = () => {
     const greetings = i18n.t('greeting', { returnObjects: true }) as any;
-    return greetings?.[period] ?? i18n.t(`greeting.${period}`);
+    return greetings?.[clockPeriod] ?? i18n.t(`greeting.${clockPeriod}`);
   };
+  const sunLabel = i18n.t({ morning: 'sunMorning', day: 'sunDay', sunset: 'sunSunset', night: 'sunNight' }[clockPeriod]);
+
+  const firstName = profile?.full_name?.split(' ')[0];
+  const heroH = wide ? Math.max(420, Math.min(height * 0.62, 560)) : Math.max(300, Math.min(height * 0.5, 460));
+  const big = wide ? 150 : Math.min((Math.min(width, 560) - 40) / 3 - 6, 116);
+
+  const chips: { label: string; go: () => void }[] = [
+    { label: i18n.t('menu') ?? 'Menu', go: () => router.push('/menu') },
+    { label: i18n.t('socialTitle') ?? 'À la plage', go: () => router.push('/social') },
+    { label: i18n.t('moodAI'), go: () => router.push('/mood') },
+    ...(orderEnabled ? [{ label: i18n.t('orderFromSunbed') ?? 'Commander', go: () => router.push('/order') }] : []),
+  ];
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      {/* Background video drone en autoplay */}
-      <HeroVideo />
-      <LinearGradient
-        colors={[
-          'transparent',
-          'rgba(253,248,240,0.35)',
-          'rgba(253,248,240,0.7)',
-        ]}
-        locations={[0, 0.3, 0.6]}
-        style={styles.bgOverlay}
-      />
-
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 32 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Web Logo */}
-        {Platform.OS === 'web' && (
-          <View style={{ alignItems: 'center', paddingTop: insets.top + 40, paddingBottom: 8 }}>
-            <Image
-              source={require('../../assets/logo-tournesols.png')}
-              style={{ width: 220, height: 60 }}
-              resizeMode="contain"
-            />
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+        <View style={{ height: heroH }}>
+          <Image source={require('../../assets/refonte/drone.jpg')} style={styles.heroImg} resizeMode="cover" accessibilityIgnoresInvertColors />
+          {NativeHeroVideo && <NativeHeroVideo />}
+          {wide ? (
+            <>
+              <LinearGradient colors={['rgba(51,21,14,0)', 'rgba(51,21,14,0.35)', 'rgba(51,21,14,0.85)']} locations={[0, 0.45, 1]} style={StyleSheet.absoluteFill} />
+              <View style={{ flex: 1, justifyContent: 'flex-end', paddingBottom: 72 }}>
+                <Center>
+                  <Text style={[styles.hello, { fontSize: 20 }]}>{greeting()}</Text>
+                  <Text style={[styles.name, styles.nameWide]} numberOfLines={1}>{firstName ?? i18n.t('welcome')}</Text>
+                  <View style={[styles.placeRow, { marginTop: 10 }]}>
+                    <View style={styles.line}>
+                      <Ionicons name="location" size={16} color={palette.white} />
+                      <Text style={[styles.place, { fontSize: 16 }]}>Estepona, Costa del Sol</Text>
+                    </View>
+                    <Badge label={i18n.t('open')} variant="success" size="sm" />
+                  </View>
+                </Center>
+              </View>
+            </>
+          ) : (
+          <>
+          <LinearGradient colors={['rgba(51,21,14,0.9)', 'rgba(51,21,14,0.55)', 'rgba(51,21,14,0)']} locations={[0, 0.4, 0.75]} style={StyleSheet.absoluteFill} />
+          <View style={[styles.heroTop, { paddingTop: insets.top + 14 }]}>
+            <View style={{ gap: 10, flex: 1, paddingRight: 10 }}>
+              <Image source={require('../../assets/refonte/logo_white.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="Les Tournesols" />
+              <View>
+                <Text style={styles.hello}>{greeting()}</Text>
+                <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{firstName ?? i18n.t('welcome')}</Text>
+              </View>
+              <View style={styles.placeRow}>
+                <View style={styles.line}>
+                  <Ionicons name="location" size={14} color={palette.white} />
+                  <Text style={styles.place}>Estepona, Costa del Sol</Text>
+                </View>
+                <Badge label={i18n.t('open')} variant="success" size="sm" />
+              </View>
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 10 }}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={i18n.t('myProfile')}
+                style={styles.avatar}
+                onPress={() => router.push(user ? '/(tabs)/profile' : '/(auth)/login')}
+              >
+                {avatarUrl ? <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} /> : <Ionicons name="person" size={20} color={palette.coral} />}
+              </TouchableOpacity>
+              <View style={styles.langs}>
+                {LANGS.map((l) => (
+                  <TouchableOpacity key={l} accessibilityRole="button" accessibilityLabel={l.toUpperCase()} accessibilityState={{ selected: locale === l }} hitSlop={{ top: 8, bottom: 8 }} onPress={() => setLanguage(l)} style={[styles.lang, locale === l && styles.langOn]}>
+                    <Text style={[styles.langText, locale === l && { color: palette.ink }]}>{l.toUpperCase()}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
           </View>
-        )}
+          </>
+          )}
+        </View>
 
-        {/* Hero Section */}
-        <View style={[styles.hero, { paddingTop: Platform.OS === 'web' ? 0 : insets.top }]}>
-          <View style={styles.heroContent}>
-            <AnimatedEntry delay={100} direction="up">
-            <View style={styles.heroTop}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                <View>
-                  <Text style={[styles.greeting, { color: theme.textSecondary }]}>
-                    {greeting()} ☀️
-                  </Text>
-                  <Text style={[styles.heroTitle, { color: theme.text }]}>
-                    {profile?.full_name?.split(' ')[0] ?? i18n.t('welcome')}
-                  </Text>
+        <View style={[styles.sheet, { backgroundColor: theme.background }, wide && styles.sheetWide]}>
+          <Center>
+          <Text style={[styles.question, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {i18n.t('homeWhere')}
+          </Text>
+          <AnimatedEntry delay={100} direction="up">
+            <View style={styles.parasols}>
+              <BigParasol size={big} label={i18n.t('homeSunbed')} c1={palette.coral} c2={palette.coralLight} onPress={() => router.push('/(tabs)/beach')} />
+              <BigParasol size={big} label={i18n.t('homeTable')} c1={palette.lagoon} c2={palette.lagoonLight} onPress={() => router.push('/(tabs)/restaurant')} />
+              <BigParasol size={big} label={i18n.t('homeParty')} c1={palette.pinkDark} c2={palette.pink} onPress={() => router.push('/(tabs)/events')} />
+            </View>
+          </AnimatedEntry>
+
+          <View style={[styles.chips, wide && { marginTop: 28 }]}>
+            {chips.map((c) => (
+              <TouchableOpacity key={c.label} accessibilityRole="button" style={[styles.chip, { backgroundColor: theme.card }, wide && styles.chipWide]} onPress={c.go} activeOpacity={0.7}>
+                <Text style={[styles.chipText, { color: theme.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{c.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <WideRow style={{ alignItems: 'stretch' }}>
+          <WideCol>
+          <Text style={[styles.section, { color: theme.text }]}>{i18n.t('today')}</Text>
+          <Card style={wide ? { flex: 1, justifyContent: 'center', padding: 28 } : undefined}>
+            <View style={[styles.weatherRow, wide && styles.weatherWide]}>
+              <View style={{ flexShrink: 1 }}>
+                <Text style={[styles.temp, { color: theme.text }, wide && { fontSize: 56 }]}>{weather ? `${weather.temperature}°C` : '—'}</Text>
+                <Text style={[styles.small, { color: theme.textSecondary }]}>{weather ? `${weather.icon} ${weather.description}` : i18n.t('weather')}</Text>
+              </View>
+              <View style={{ gap: 8, flexShrink: 1 }}>
+                <View style={styles.line}>
+                  <Ionicons name="flag" size={16} color={theme.accent} />
+                  <Text style={[styles.small, { color: theme.textSecondary, flexShrink: 1 }]}>{weather ? `${windDescription(weather.windSpeed)}, ${weather.windSpeed} km/h` : '—'}</Text>
+                </View>
+                <View style={styles.line}>
+                  <Ionicons name={clockPeriod === 'night' ? 'moon' : clockPeriod === 'sunset' ? 'partly-sunny' : 'sunny'} size={16} color={theme.accent} />
+                  <Text style={[styles.small, { color: theme.textSecondary, flexShrink: 1 }]}>{sunLabel}</Text>
                 </View>
               </View>
-              <View style={styles.heroRight}>
-                <View style={styles.langFlags}>
-                  {LANGS.map((l) => (
-                    <TouchableOpacity
-                      key={l.key}
-                      onPress={() => setLanguage(l.key)}
-                      style={[
-                        styles.langFlagBtn,
-                        locale === l.key && styles.langFlagActive,
-                      ]}
-                    >
-                      <Text style={{ fontSize: 18 }}>{l.flag}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                <TouchableOpacity
-                  onPress={() => {
-                    if (user) {
-                      router.push('/(tabs)/profile');
-                    } else {
-                      router.push('/(auth)/login');
-                    }
-                  }}
-                >
-                  <View style={[styles.avatar, { backgroundColor: colors.sunYellow, overflow: 'hidden' }]}>
-                    {avatarUrl ? (
-                      <Image source={{ uri: avatarUrl }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                    ) : (
-                      <Ionicons name="person" size={20} color={colors.black} />
-                    )}
-                  </View>
+            </View>
+          </Card>
+          </WideCol>
+
+          {featuredEvent && (
+            <WideCol flex={2}>
+              <View style={styles.sectionRow}>
+                <Text style={[styles.section, { color: theme.text, flexShrink: 1 }]}>{i18n.t('nextEvent')}</Text>
+                <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(tabs)/events')} style={styles.seeAll}>
+                  <Text style={{ color: theme.accent, fontWeight: '700', fontSize: 15 }}>{i18n.t('seeAll')}</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-
-            </AnimatedEntry>
-
-            {/* Location badge */}
-            <AnimatedEntry delay={250} direction="up">
-            <View style={styles.locationRow}>
-              <Ionicons name="location" size={14} color={theme.accentSecondary} />
-              <Text style={[styles.locationText, { color: theme.textSecondary }]}>
-                Estepona, Costa del Sol
-              </Text>
-              <Badge label={i18n.t('open')} variant="success" size="sm" />
-            </View>
-
-            </AnimatedEntry>
-
-            {/* Sun Mode indicator */}
-            <AnimatedEntry delay={400} direction="up">
-            <View style={[styles.sunIndicator, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
-              <Ionicons
-                name={period === 'night' ? 'moon' : period === 'sunset' ? 'partly-sunny' : 'sunny'}
-                size={16}
-                color={theme.accent}
-              />
-              <Text style={[styles.sunText, { color: theme.textSecondary }]}>
-                {period === 'morning' && i18n.t('sunMorning')}
-                {period === 'day' && i18n.t('sunDay')}
-                {period === 'sunset' && i18n.t('sunSunset')}
-                {period === 'night' && i18n.t('sunNight')}
-              </Text>
-            </View>
-            </AnimatedEntry>
-          </View>
-        </View>
-
-      {/* Quick Actions */}
-      <AnimatedEntry delay={500} direction="up">
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>{i18n.t('reserve')}</Text>
-        <View style={styles.quickActions}>
-          <QuickAction
-            icon="umbrella"
-            label={i18n.t('sunbed')}
-            onPress={() => router.push('/(tabs)/beach')}
-            color={colors.terracotta}
-          />
-          <QuickAction
-            icon="restaurant"
-            label={i18n.t('tabRestaurant')}
-            onPress={() => router.push('/(tabs)/restaurant')}
-            color={colors.deepSea}
-          />
-          <QuickAction
-            icon="calendar"
-            label={i18n.t('event')}
-            onPress={() => router.push('/(tabs)/events')}
-            color={colors.accentRed}
-          />
-          <QuickAction
-            icon="sparkles"
-            label={i18n.t('moodAI')}
-            onPress={() => router.push('/mood')}
-            color={colors.sage}
-          />
-          <QuickAction
-            icon="restaurant-outline"
-            label={i18n.t('menu') ?? 'Menu'}
-            onPress={() => router.push('/menu')}
-            color={colors.sunYellow}
-          />
-          {orderEnabled && (
-            <QuickAction
-              icon="fast-food"
-              label={i18n.t('orderFromSunbed') ?? 'Commander'}
-              onPress={() => router.push('/order')}
-              color="#16A34A"
-            />
-          )}
-          <QuickAction
-            icon="people"
-            label={i18n.t('socialTitle') ?? 'À la plage'}
-            onPress={() => router.push('/social')}
-            color="#EC4899"
-          />
-        </View>
-      </View>
-      </AnimatedEntry>
-
-      {/* Today's vibe */}
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>{i18n.t('today')}</Text>
-        <Card style={styles.vibeCard}>
-          <View style={styles.vibeRow}>
-            <View style={styles.vibeInfo}>
-              <Text style={[styles.vibeTemp, { color: theme.text }]}>
-                {weather ? `${weather.temperature}°C` : '—'}
-              </Text>
-              <Text style={[styles.vibeLabel, { color: theme.textSecondary }]}>
-                {weather ? `${weather.icon} ${weather.description}` : i18n.t('weather')}
-              </Text>
-            </View>
-            <View style={styles.vibeStats}>
-              <View style={styles.vibeStat}>
-                <Ionicons name="flag" size={16} color={theme.accent} />
-                <Text style={[styles.vibeStatText, { color: theme.textSecondary }]}>
-                  {weather ? windDescription(weather.windSpeed) : '—'}
-                  {weather ? ` • ${weather.windSpeed} km/h` : ''}
-                </Text>
-              </View>
-              <View style={styles.vibeStat}>
-                <Ionicons name="location" size={16} color={colors.deepSea} />
-                <Text style={[styles.vibeStatText, { color: theme.textSecondary }]}>
-                  Estepona
-                </Text>
-              </View>
-            </View>
-          </View>
-        </Card>
-      </View>
-
-      {/* Featured Event */}
-      {featuredEvent && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: theme.text }]}>{i18n.t('nextEvent')}</Text>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/events')}>
-              <Text style={[styles.seeAll, { color: theme.accent }]}>{i18n.t('seeAll')}</Text>
-            </TouchableOpacity>
-          </View>
-          <Card padded={false} style={styles.eventCard}>
-            <ImageBackground
-              source={require('../../assets/event.png')}
-              style={styles.eventImageBg}
-              resizeMode="cover"
-            >
-            <LinearGradient
-              colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.7)']}
-              style={styles.eventGradient}
-            >
-              <View style={styles.eventContent}>
-                {featuredEvent.category && (
-                  <Badge label={featuredEvent.category.replace('_', ' ')} variant="vip" size="sm" />
-                )}
-                <Text style={styles.eventTitle}>{featuredEvent.title}</Text>
-                <Text style={styles.eventDate}>
-                  {new Date(featuredEvent.date + 'T00:00:00').toLocaleDateString(i18n.locale, { weekday: 'long', day: 'numeric', month: 'long' })}
-                  {featuredEvent.start_time ? ` • ${featuredEvent.start_time.slice(0, 5).replace(':', 'h')}` : ''}
-                  {featuredEvent.end_time ? ` - ${featuredEvent.end_time.slice(0, 5).replace(':', 'h')}` : ''}
-                </Text>
-                <View style={styles.eventFooter}>
-                  <View style={styles.eventPrice}>
-                    <Text style={styles.eventPriceLabel}>{i18n.t('from')}</Text>
-                    <Text style={styles.eventPriceValue}>
-                      {featuredEvent.standard_price > 0 ? `${featuredEvent.standard_price}€` : i18n.t('free')}
-                    </Text>
+              <View style={[styles.event, wide && styles.eventWide]}>
+                <Image source={featuredEvent.flyer_url ? { uri: featuredEvent.flyer_url } : require('../../assets/refonte/cocktail.jpg')} style={[styles.eventImg, wide && styles.eventImgWide]} resizeMode="cover" />
+                <View style={[styles.eventBody, wide && { flex: 1, justifyContent: 'center', padding: 28 }]}>
+                  {featuredEvent.category && <Badge label={featuredEvent.category.replace('_', ' ')} variant="vip" size="sm" style={{ backgroundColor: palette.cream }} />}
+                  <Text style={styles.eventTitle}>{featuredEvent.title}</Text>
+                  <Text style={styles.eventDate}>
+                    {new Date(featuredEvent.date + 'T00:00:00').toLocaleDateString(i18n.locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+                    {featuredEvent.start_time ? `, ${featuredEvent.start_time.slice(0, 5).replace(':', 'h')}` : ''}
+                    {featuredEvent.end_time ? ` - ${featuredEvent.end_time.slice(0, 5).replace(':', 'h')}` : ''}
+                  </Text>
+                  <View style={[styles.weatherRow, { marginTop: 10 }]}>
+                    <Text style={styles.eventPrice}>{featuredEvent.standard_price > 0 ? `${i18n.t('from')} ${featuredEvent.standard_price}€` : i18n.t('free')}</Text>
+                    <Button title={i18n.t('reserve')} onPress={() => router.push('/(tabs)/events')} style={{ backgroundColor: palette.white }} textStyle={{ color: palette.ink }} />
                   </View>
-                  <Button
-                    title={i18n.t('reserve')}
-                    onPress={() => router.push('/(tabs)/events')}
-                    size="sm"
-                    variant="primary"
-                  />
                 </View>
               </View>
-            </LinearGradient>
-            </ImageBackground>
-          </Card>
+            </WideCol>
+          )}
+          </WideRow>
+          </Center>
         </View>
-      )}
 
-      {/* Live Beach View — masqué pour l'instant
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>{i18n.t('beachViewLive')}</Text>
-          <TouchableOpacity onPress={() => router.push('/live')}>
-            <Text style={[styles.seeAll, { color: theme.accent }]}>{i18n.t('viewLive')}</Text>
-          </TouchableOpacity>
+        <View style={{ marginTop: wide ? 40 : 24 }}>
+          <Center>
+            <GalleryCarousel />
+          </Center>
         </View>
-        <TouchableOpacity onPress={() => router.push('/live')} activeOpacity={0.8}>
-          <Card>
-            <View style={styles.liveRow}>
-              <Ionicons name="videocam-outline" size={22} color={theme.textSecondary} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.liveTitle, { color: theme.text }]}>{i18n.t('liveBeach')}</Text>
+
+        {!user && (
+          <Center max={640}>
+          <View style={{ paddingHorizontal: 20, marginTop: wide ? 40 : 24 }}>
+            <Card>
+              <View style={{ alignItems: 'center', gap: 8, padding: 8 }}>
+                <Text style={[styles.ctaTitle, { color: theme.text }]}>{i18n.t('joinUs')}</Text>
+                <Text style={[styles.ctaText, { color: theme.textSecondary }]}>{i18n.t('joinUsDesc')}</Text>
+                <Button title={i18n.t('signup')} onPress={() => router.push('/(auth)/signup')} size="lg" style={{ width: '100%', marginTop: 8 }} />
               </View>
-              <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
-            </View>
-          </Card>
-        </TouchableOpacity>
-      </View>
-      */}
-
-      {/* Gallery carousel */}
-      <View style={styles.section}>
-        <GalleryCarousel />
-      </View>
-
-      {/* CTA if not logged in */}
-      {!user && (
-        <View style={styles.section}>
-          <Card>
-            <View style={styles.ctaContent}>
-              <Ionicons name="sunny" size={32} color={colors.brand} />
-              <Text style={[styles.ctaTitle, { color: theme.text }]}>
-                {i18n.t('joinUs')}
-              </Text>
-              <Text style={[styles.ctaText, { color: theme.textSecondary }]}>
-                {i18n.t('joinUsDesc')}
-              </Text>
-              <Button
-                title={i18n.t('signup')}
-                onPress={() => router.push('/(auth)/signup')}
-                size="lg"
-                style={{ width: '100%', marginTop: 8 }}
-              />
-            </View>
-          </Card>
-        </View>
-      )}
+            </Card>
+          </View>
+          </Center>
+        )}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  bgImage: {
-    position: 'absolute',
-    top: 60,
-    left: 0,
-    right: 0,
-    width: width,
-    height: height,
-    opacity: 0.75,
-  },
-  bgOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  hero: {
-    minHeight: 260,
-    justifyContent: 'flex-end',
-  },
-  heroContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 24,
-  },
-  heroTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 16,
-    marginTop: 16,
-  },
-  heroRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  langFlags: {
-    flexDirection: 'row',
-    gap: 4,
-  },
-  langFlagBtn: {
-    padding: 4,
-    borderRadius: 8,
-    opacity: 0.5,
-  },
-  langFlagActive: {
-    opacity: 1,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-  },
-  greeting: {
-    fontSize: 14,
-    letterSpacing: 0.5,
-  },
-  heroTitle: {
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    marginTop: 4,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 16,
-  },
-  locationText: {
-    fontSize: 13,
-    letterSpacing: 0.3,
-  },
-  sunIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignSelf: 'flex-start',
-  },
-  sunText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  section: {
-    paddingHorizontal: 20,
-    marginTop: 28,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-    marginBottom: 14,
-  },
-  seeAll: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 14,
-  },
-  quickActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    rowGap: 12,
-  },
-  quickAction: {
-    width: '31%',
-    alignItems: 'center',
-    paddingVertical: 16,
-    borderRadius: 16,
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  quickActionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickActionLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.3,
-  },
-  vibeCard: {
-    padding: 16,
-  },
-  vibeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  vibeInfo: {},
-  vibeTemp: {
-    fontSize: 36,
-    fontWeight: '700',
-  },
-  vibeLabel: {
-    fontSize: 13,
-    marginTop: 2,
-  },
-  vibeStats: {
-    gap: 8,
-    alignItems: 'flex-end',
-  },
-  vibeStat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  vibeStatText: {
-    fontSize: 12,
-  },
-  eventCard: {
-    height: 220,
-    overflow: 'hidden',
-    backgroundColor: colors.deepSea,
-  },
-  eventImageBg: {
-    flex: 1,
-  },
-  eventGradient: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  eventContent: {
-    padding: 16,
-    gap: 6,
-  },
-  eventTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  eventDate: {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.8)',
-  },
-  eventFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  eventPrice: {},
-  eventPriceLabel: {
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.6)',
-  },
-  eventPriceValue: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.sunYellow,
-  },
-  tokensRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  tokensInfo: {},
-  tokensAmount: {
-    fontSize: 32,
-    fontWeight: '800',
-  },
-  tokensLabel: {
-    fontSize: 13,
-  },
-  tokensButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  tokensButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  liveRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  liveIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(244,67,54,0.1)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  liveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#F44336',
-  },
-  liveLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#F44336',
-    letterSpacing: 0.5,
-  },
-  liveTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  liveSubtext: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  ctaContent: {
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
-  },
-  ctaTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  ctaText: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
+  // Site : l'image doit remplir toute la largeur (sinon elle garde sa taille d'origine).
+  heroImg: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, ...(Platform.OS === 'web' ? { width: '100%', height: '100%' } : null) },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20 },
+  logo: { width: 178, height: 46 },
+  hello: { color: palette.white, fontSize: 15, fontWeight: '600' },
+  name: { color: palette.white, fontSize: 32, fontWeight: '800', letterSpacing: -0.8 },
+  nameWide: { fontSize: 64, letterSpacing: -2, lineHeight: 72 },
+  placeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  section: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, marginTop: 26, marginBottom: 10 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  seeAll: { minHeight: 44, justifyContent: 'center', paddingLeft: 12 },
+  weatherRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 14 },
+  weatherWide: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 20 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  small: { fontSize: 14, fontWeight: '500' },
+  temp: { fontSize: 32, fontWeight: '800' },
+  place: { color: palette.white, fontSize: 14, fontWeight: '600' },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: palette.cream, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  langs: { flexDirection: 'row', backgroundColor: 'rgba(51,21,14,0.55)', borderRadius: 18, padding: 3 },
+  lang: { minWidth: 36, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  langOn: { backgroundColor: palette.cream },
+  langText: { color: palette.white, fontSize: 12, fontWeight: '700' },
+  sheetWide: { paddingHorizontal: 0, paddingTop: 40 },
+  chipWide: { flexBasis: 0, minWidth: 150 },
+  eventWide: { flexDirection: 'row', minHeight: 260 },
+  eventImgWide: { width: '46%', height: 'auto' as any, minHeight: 260 },
+  sheet: { marginTop: -36, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingHorizontal: 20, paddingTop: 26 },
+  question: { fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
+  parasols: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14 },
+  bigLabel: { fontSize: 17, fontWeight: '800', color: palette.ink },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 18 },
+  chip: { flexGrow: 1, flexBasis: '28%', minWidth: 104, height: 46, borderRadius: 23, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
+  chipText: { fontSize: 14, fontWeight: '700' },
+  event: { borderRadius: 32, overflow: 'hidden', backgroundColor: palette.coral },
+  eventImg: { width: '100%', height: 200 },
+  eventBody: { padding: 20, gap: 4 },
+  eventDate: { color: palette.white, fontSize: 14, fontWeight: '700' },
+  eventTitle: { color: palette.white, fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  eventPrice: { color: palette.white, fontSize: 15, fontWeight: '600' },
+  ctaTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  ctaText: { fontSize: 14, textAlign: 'center' },
 });

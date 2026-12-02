@@ -1,17 +1,7 @@
+import { KeyboardScreen, ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  Switch,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-  Modal,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, RefreshControl, Switch, Alert, ActivityIndicator, Modal } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -220,7 +210,7 @@ export default function AddonsManagementScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.addonName, { color: theme.text }]}>{addon.name}</Text>
                       {addon.description && (
-                        <Text style={[styles.addonDesc, { color: theme.textSecondary }]} numberOfLines={1}>
+                        <Text style={[styles.addonDesc, { color: theme.textSecondary }]} numberOfLines={3}>
                           {addon.description}
                         </Text>
                       )}
@@ -248,6 +238,7 @@ export default function AddonsManagementScreen() {
 
       {/* Edit/Create Modal */}
       <Modal visible={editingAddon !== null} transparent animationType="slide" onRequestClose={() => setEditingAddon(null)}>
+        <KeyboardScreen>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <View style={styles.modalHeader}>
@@ -359,6 +350,7 @@ export default function AddonsManagementScreen() {
             </View>
           </View>
         </View>
+        </KeyboardScreen>
       </Modal>
     </View>
   );

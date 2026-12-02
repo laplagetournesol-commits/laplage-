@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native';
+import { TouchableOpacity, StyleSheet, ActivityIndicator, type ViewStyle, type TextStyle } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { useSunMode } from '@/shared/theme';
 import { colors } from '@/shared/theme/colors';
 
@@ -43,7 +37,7 @@ export function Button({
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: 14,
+      borderRadius: 30,
       gap: 8,
     };
 
@@ -62,7 +56,7 @@ export function Button({
     // Variantes
     switch (variant) {
       case 'primary':
-        base.backgroundColor = colors.sunYellow;
+        base.backgroundColor = colors.brand;
         break;
       case 'secondary':
         base.backgroundColor = theme.accent;
@@ -86,8 +80,7 @@ export function Button({
 
   const getTextStyle = (): TextStyle => {
     const base: TextStyle = {
-      fontWeight: '600',
-      letterSpacing: 0.3,
+      fontWeight: '700',
     };
 
     switch (size) {
@@ -103,7 +96,7 @@ export function Button({
 
     switch (variant) {
       case 'primary':
-        base.color = colors.black;
+        base.color = colors.white;
         break;
       case 'secondary':
         base.color = theme.period === 'night' ? colors.black : colors.white;
@@ -125,7 +118,7 @@ export function Button({
       style={[getContainerStyle(), style]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={variant === 'primary' ? colors.black : theme.accent} />
+        <ActivityIndicator size="small" color={variant === 'primary' ? colors.white : theme.accent} />
       ) : (
         <>
           {icon}

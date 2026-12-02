@@ -11,6 +11,7 @@
     "reset-project": "node ./scripts/reset-project.js"
   },
   "dependencies": {
+    "@expo-google-fonts/figtree": "^0.4.1",
     "@expo/vector-icons": "^14.1.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.2",
@@ -47,6 +48,8 @@
     "expo-video": "~55.0.11",
     "expo-web-browser": "~55.0.10",
     "i18n-js": "^4.5.2",
+    "jimp": "^1.6.1",
+    "jsqr": "^1.4.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-native": "0.83.2",

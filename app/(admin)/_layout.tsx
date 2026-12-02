@@ -1,3 +1,4 @@
+import { KeyboardScreen } from '@/shared/ui/Keyboard';
 import { Stack } from 'expo-router';
 import { useSunMode } from '@/shared/theme';
 
@@ -6,6 +7,7 @@ export default function AdminLayout() {
 
   return (
     <Stack
+      screenLayout={({ children }) => <KeyboardScreen>{children}</KeyboardScreen>}
       screenOptions={{
         headerStyle: { backgroundColor: theme.background },
         headerTintColor: theme.text,

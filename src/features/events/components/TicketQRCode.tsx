@@ -1,5 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 let QRCode: any = null;
 if (Platform.OS !== 'web') {
   QRCode = require('react-native-qrcode-svg').default;

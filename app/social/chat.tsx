@@ -1,16 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, ActivityIndicator, Alert } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -50,7 +41,7 @@ interface Msg {
 }
 
 const ONLINE = '#22C55E';
-const ACCENT = '#E8730C'; // ambre « coucher de soleil »
+const ACCENT = '#D63A22'; // ambre « coucher de soleil »
 const canRecord = Platform.OS !== 'web';
 const LANGS = [
   { code: 'fr', label: 'Français' },
@@ -326,7 +317,7 @@ export default function ChatScreen() {
             ) : null,
         }}
       />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <View style={{ flex: 1 }}>
         {loading ? (
           <ActivityIndicator style={{ marginTop: 40 }} color={ACCENT} />
         ) : (
@@ -424,6 +415,7 @@ export default function ChatScreen() {
               placeholderTextColor={theme.textSecondary}
               style={[styles.input, { color: theme.text, backgroundColor: theme.textSecondary + '14' }]}
               multiline
+              inputAccessoryViewID=""
             />
             {text.trim() ? (
               <TouchableOpacity onPress={sendText} style={[styles.sendBtn, { backgroundColor: ACCENT }]}>
@@ -436,7 +428,7 @@ export default function ChatScreen() {
             ) : null}
           </View>
         )}
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

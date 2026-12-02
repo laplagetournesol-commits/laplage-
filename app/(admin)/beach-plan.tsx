@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Linking, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, Linking, TouchableOpacity } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
@@ -87,7 +88,7 @@ export default function BeachPlanScreen() {
       <View style={[styles.hint, { borderColor: theme.cardBorder }]}>
         <Ionicons name="information-circle-outline" size={16} color={theme.textSecondary} />
         <Text style={[styles.hintText, { color: theme.textSecondary }]}>
-          Touchez un transat rouge pour voir qui l'a réservé.
+          Touchez une place marquée d’une croix pour voir qui l'a réservé.
         </Text>
       </View>
 

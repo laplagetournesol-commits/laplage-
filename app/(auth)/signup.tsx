@@ -1,14 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-} from 'react-native';
+import { Image, View, StyleSheet, Platform, TouchableOpacity, Alert } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -71,9 +64,8 @@ export default function SignupScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
+    <View
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
         contentContainerStyle={[
@@ -84,7 +76,7 @@ export default function SignupScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Ionicons name="sunny" size={48} color={colors.brand} />
+          <Image source={require('../../assets/refonte/logo_white.png')} style={{ width: 230, height: 60 }} tintColor={colors.brand} resizeMode="contain" accessibilityLabel="Les Tournesols" />
           <Text style={[styles.brand, { color: colors.brand }]}>{i18n.t('joinClub')}</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             {i18n.t('createYourAccount')}
@@ -96,7 +88,7 @@ export default function SignupScreen() {
           <Input
             label={i18n.t('fullName')}
             icon="person-outline"
-            placeholder="Jean Dupont"
+            placeholder={i18n.t('phName')}
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
@@ -106,7 +98,7 @@ export default function SignupScreen() {
           <Input
             label={i18n.t('email')}
             icon="mail-outline"
-            placeholder="votre@email.com"
+            placeholder={i18n.t('phEmail')}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -117,7 +109,7 @@ export default function SignupScreen() {
           <Input
             label={i18n.t('password')}
             icon="lock-closed-outline"
-            placeholder="Minimum 6 caractères"
+            placeholder={i18n.t('phPasswordMin')}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -126,7 +118,7 @@ export default function SignupScreen() {
           <Input
             label={i18n.t('confirmPassword')}
             icon="lock-closed-outline"
-            placeholder="Répétez le mot de passe"
+            placeholder={i18n.t('phPasswordRepeat')}
             value={confirmPassword}
             onChangeText={setConfirmPassword}
             secureTextEntry
@@ -176,7 +168,7 @@ export default function SignupScreen() {
         {/* Social signup */}
         <View style={styles.dividerRow}>
           <View style={[styles.dividerLine, { backgroundColor: theme.cardBorder }]} />
-          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>or</Text>
+          <Text style={[styles.dividerText, { color: theme.textSecondary }]}>{i18n.t('authOr')}</Text>
           <View style={[styles.dividerLine, { backgroundColor: theme.cardBorder }]} />
         </View>
 
@@ -194,7 +186,7 @@ export default function SignupScreen() {
               disabled={socialLoading}
             >
               <Ionicons name="logo-apple" size={20} color="#fff" />
-              <Text style={[styles.socialBtnText, { color: '#fff' }]}>Continue with Apple</Text>
+              <Text style={[styles.socialBtnText, { color: '#fff' }]}>{i18n.t('continueApple')}</Text>
             </TouchableOpacity>
           )}
 
@@ -210,7 +202,7 @@ export default function SignupScreen() {
             disabled={socialLoading}
           >
             <Ionicons name="logo-google" size={20} color="#4285F4" />
-            <Text style={[styles.socialBtnText, { color: theme.text }]}>Continue with Google</Text>
+            <Text style={[styles.socialBtnText, { color: theme.text }]}>{i18n.t('continueGoogle')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -233,7 +225,7 @@ export default function SignupScreen() {
           <Ionicons name="close" size={28} color={theme.textSecondary} />
         </TouchableOpacity>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal } from '@/shared/ui/Modal';
 import { useSunMode } from '@/shared/theme';
@@ -72,42 +73,58 @@ export function CalendarPicker({ visible, onClose, selectedDate, onSelect, minDa
       </View>
 
       <View style={styles.grid}>
-        {days.map((cell, i) => {
-          if (!cell) {
-            return <View key={`empty-${i}`} style={styles.cell} />;
-          }
-          const isPast = cell.dateStr < min;
-          const isSelected = cell.dateStr === selectedDate;
-          const isToday = cell.dateStr === today;
+        {chunkWeeks(days).map((week, w) => (
+          <View key={`w-${w}`} style={styles.weekRow}>
+            {week.map((cell, i) => {
+              if (!cell) {
+                return <View key={`empty-${w}-${i}`} style={styles.cell} />;
+              }
+              const isPast = cell.dateStr < min;
+              const isSelected = cell.dateStr === selectedDate;
+              const isToday = cell.dateStr === today;
 
-          return (
-            <TouchableOpacity
-              key={cell.dateStr}
-              style={[
-                styles.cell,
-                isSelected && { backgroundColor: colors.brand },
-                !isSelected && isToday && { borderWidth: 1, borderColor: colors.brand },
-              ]}
-              disabled={isPast}
-              onPress={() => {
-                onSelect(cell.dateStr);
-                onClose();
-              }}
-            >
-              <Text
-                style={[
-                  styles.cellText,
-                  { color: isSelected ? colors.white : isPast ? theme.cardBorder : theme.text },
-                ]}
-              >
-                {cell.day}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+              return (
+                <TouchableOpacity
+                  key={cell.dateStr}
+                  style={styles.cell}
+                  disabled={isPast}
+                  onPress={() => {
+                    onSelect(cell.dateStr);
+                    onClose();
+                  }}
+                >
+                  <View
+                    style={[
+                      styles.dot,
+                      isSelected && { backgroundColor: colors.brand },
+                      !isSelected && isToday && { borderWidth: 1.5, borderColor: colors.brand },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.cellText,
+                        { color: isSelected ? colors.white : isPast ? theme.cardBorder : theme.text },
+                      ]}
+                    >
+                      {cell.day}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ))}
       </View>
     </Modal>
   );
+}
+
+function chunkWeeks(cells: (DayCell | null)[]): (DayCell | null)[][] {
+  const padded = [...cells];
+  while (padded.length % 7 !== 0) padded.push(null);
+  const weeks: (DayCell | null)[][] = [];
+  for (let i = 0; i < padded.length; i += 7) weeks.push(padded.slice(i, i + 7));
+  return weeks;
 }
 
 interface DayCell {
@@ -154,16 +171,23 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     paddingBottom: 8,
   },
+  weekRow: {
+    flexDirection: 'row',
+  },
   cell: {
-    width: `${100 / 7}%`,
-    aspectRatio: 1,
+    flex: 1,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
+  },
+  dot: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cellText: {
     fontSize: 14,

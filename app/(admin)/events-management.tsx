@@ -1,15 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  ActivityIndicator,
-  Image,
-  Alert,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, RefreshControl, ActivityIndicator, Image, Alert } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +10,7 @@ import { colors } from '@/shared/theme/colors';
 import { Card } from '@/shared/ui/Card';
 import { Badge } from '@/shared/ui/Badge';
 import { useAdminEvents } from '@/features/admin/hooks/useAdminEvents';
+import { formatLocalDate } from '@/shared/lib/date';
 import type { EventCategory } from '@/shared/types';
 
 const CATEGORY_LABELS: Record<EventCategory, string> = {
@@ -34,6 +27,25 @@ export default function EventsManagementScreen() {
   const insets = useSafeAreaInsets();
   const { events, loading, refresh, deleteEvent } = useAdminEvents();
   const [refreshing, setRefreshing] = useState(false);
+  // Jour sélectionné dans la bande calendrier (null = tous les événements).
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+
+  // 30 prochains jours (à partir d'aujourd'hui) pour la bande calendrier.
+  const calendarDays = React.useMemo(() => {
+    const base = new Date();
+    base.setHours(12, 0, 0, 0);
+    return Array.from({ length: 30 }, (_, i) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      return formatLocalDate(d);
+    });
+  }, []);
+
+  // Dates ayant au moins un événement (pour afficher un point).
+  const daysWithEvent = React.useMemo(
+    () => new Set(events.map((e) => e.date)),
+    [events],
+  );
 
   const handleDelete = (eventId: string, title: string, ticketsSold: number) => {
     if (ticketsSold > 0) {
@@ -118,11 +130,67 @@ export default function EventsManagementScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accentRed} />
           }
         >
+          {/* Bande calendrier 30 jours : point sur les jours avec événement, tap pour filtrer. */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.calStrip}
+          >
+            {calendarDays.map((d) => {
+              const dd = new Date(d + 'T12:00:00');
+              const isSel = selectedDay === d;
+              const hasEvent = daysWithEvent.has(d);
+              return (
+                <TouchableOpacity
+                  key={d}
+                  onPress={() => setSelectedDay(isSel ? null : d)}
+                  style={[
+                    styles.calDay,
+                    { borderColor: theme.cardBorder },
+                    isSel && { backgroundColor: colors.accentRed, borderColor: colors.accentRed },
+                  ]}
+                >
+                  <Text style={[styles.calDow, { color: isSel ? colors.white : theme.textSecondary }]}>
+                    {dd.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}
+                  </Text>
+                  <Text style={[styles.calNum, { color: isSel ? colors.white : theme.text }]}>
+                    {dd.getDate()}
+                  </Text>
+                  <View
+                    style={[
+                      styles.calDot,
+                      hasEvent && { backgroundColor: isSel ? colors.white : colors.terracotta },
+                    ]}
+                  />
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {selectedDay && (
+            <TouchableOpacity onPress={() => setSelectedDay(null)} style={styles.clearFilter}>
+              <Ionicons name="close-circle" size={14} color={theme.textSecondary} />
+              <Text style={[styles.clearFilterText, { color: theme.textSecondary }]}>
+                {formatDate(selectedDay)} — voir tous
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {(() => {
+            const shown = selectedDay ? events.filter((e) => e.date === selectedDay) : events;
+            return (
+          <>
           <Text style={[styles.countLabel, { color: theme.textSecondary }]}>
-            {events.length} événement{events.length > 1 ? 's' : ''}
+            {shown.length} événement{shown.length > 1 ? 's' : ''}
           </Text>
 
-          {events.map((event) => {
+          {shown.length === 0 && selectedDay && (
+            <Text style={[styles.emptyText, { color: theme.textSecondary, marginTop: 8 }]}>
+              Aucun événement ce jour
+            </Text>
+          )}
+
+          {shown.map((event) => {
             const isPast = event.date < today;
             return (
               <TouchableOpacity
@@ -193,6 +261,9 @@ export default function EventsManagementScreen() {
               </TouchableOpacity>
             );
           })}
+          </>
+            );
+          })()}
         </ScrollView>
       )}
     </View>
@@ -216,6 +287,20 @@ const styles = StyleSheet.create({
   },
   createBtnText: { color: '#fff', fontSize: 14, fontWeight: '600' },
   countLabel: { fontSize: 13, marginBottom: 12 },
+  calStrip: { gap: 8, paddingBottom: 12, paddingRight: 8 },
+  calDay: {
+    width: 48,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 3,
+  },
+  calDow: { fontSize: 10, textTransform: 'capitalize' },
+  calNum: { fontSize: 16, fontWeight: '700' },
+  calDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'transparent' },
+  clearFilter: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 10 },
+  clearFilterText: { fontSize: 12 },
   eventCard: { marginBottom: 10 },
   eventRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   eventThumb: { width: 52, height: 52, borderRadius: 10 },

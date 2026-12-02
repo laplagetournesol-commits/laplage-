@@ -1,12 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -56,8 +51,10 @@ export default function MoodScreen() {
                 activeOpacity={0.7}
               >
                 <Text style={styles.moodEmoji}>{mood.emoji}</Text>
-                <Text style={[styles.moodLabel, { color: theme.text }]}>{mood.label}</Text>
-                <Text style={[styles.moodDesc, { color: theme.textSecondary }]}>{mood.description}</Text>
+                <View style={styles.moodTextCol}>
+                  <Text style={[styles.moodLabel, { color: theme.text }]}>{mood.label}</Text>
+                  <Text style={[styles.moodDesc, { color: theme.textSecondary }]}>{mood.description}</Text>
+                </View>
               </TouchableOpacity>
             ))}
           </View>
@@ -192,6 +189,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   moodEmoji: { fontSize: 32 },
+  moodTextCol: { flex: 1, flexShrink: 1 },
   moodLabel: { fontSize: 17, fontWeight: '700' },
   moodDesc: { fontSize: 12, marginTop: 2 },
   loadingContainer: { alignItems: 'center', paddingVertical: 60, gap: 16 },

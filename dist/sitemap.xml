@@ -1,23 +1,136 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://laplagetournesols.com/</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://laplagetournesols.com/" />
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://laplagetournesols.com/es</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://laplagetournesols.com/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/es/hamacas-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/hamacas-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/sunbeds-day-beds-estepona" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/transats-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/es/restaurante-playa-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/restaurante-playa-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/beach-restaurant-estepona" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/restaurant-plage-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/en</loc>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://laplagetournesols.com/" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/en/sunbeds-day-beds-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/hamacas-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/sunbeds-day-beds-estepona" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/transats-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/es/eventos-fiestas-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/eventos-fiestas-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/events" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/soirees-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/es/reservar</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/reservar" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/book" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/en/beach-restaurant-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/restaurante-playa-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/beach-restaurant-estepona" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/restaurant-plage-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/fr/transats-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/hamacas-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/sunbeds-day-beds-estepona" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/transats-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/en/events</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/eventos-fiestas-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/events" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/soirees-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/es/atardecer-sunset-estepona</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/en/book</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/reservar" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/book" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/fr/soirees-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/eventos-fiestas-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/events" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/soirees-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://laplagetournesols.com/fr/restaurant-plage-estepona</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://laplagetournesols.com/es/restaurante-playa-estepona" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://laplagetournesols.com/en/beach-restaurant-estepona" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://laplagetournesols.com/fr/restaurant-plage-estepona" />
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://laplagetournesols.com/privacy.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://laplagetournesols.com/terms.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://laplagetournesols.com/support.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>

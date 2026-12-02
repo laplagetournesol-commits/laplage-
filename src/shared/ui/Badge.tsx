@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, type ViewStyle } from 'react-native';
+import { View, StyleSheet, type ViewStyle } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { colors } from '@/shared/theme/colors';
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'error' | 'vip';
@@ -16,7 +17,7 @@ const variantColors: Record<BadgeVariant, { bg: string; text: string }> = {
   success: { bg: '#E8F5E9', text: '#2E7D32' },
   warning: { bg: '#FFF3E0', text: '#E65100' },
   error: { bg: '#FFEBEE', text: '#C62828' },
-  vip: { bg: colors.sunYellowLight, text: '#A0850A' },
+  vip: { bg: colors.sunYellowLight, text: '#A02A17' },
 };
 
 export function Badge({ label, variant = 'default', size = 'md', style }: BadgeProps) {
@@ -59,7 +60,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.3,
-    textTransform: 'uppercase',
   },
   textSm: {
     fontSize: 10,

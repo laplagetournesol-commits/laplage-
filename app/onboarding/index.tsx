@@ -1,15 +1,6 @@
 import React, { useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Dimensions,
-  TouchableOpacity,
-  FlatList,
-  ImageBackground,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { View, StyleSheet, Dimensions, TouchableOpacity, FlatList, ImageBackground, Platform, ScrollView } from 'react-native';
+import { Text } from '@/shared/ui/Text';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,6 +16,7 @@ import Animated, {
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/shared/theme/colors';
 import { i18n } from '@/shared/i18n';
+import { WEB_FILL } from '@/shared/web/responsive';
 
 const { width, height } = Dimensions.get('window');
 
@@ -40,21 +32,21 @@ const SLIDES: OnboardingSlide[] = [
   {
     id: '1',
     emoji: '☀️',
-    image: require('../../assets/beach-hero.jpg'),
+    image: require('../../assets/refonte/drone.jpg'),
     titleKey: 'onboarding1Title',
     subtitleKey: 'onboarding1Subtitle',
   },
   {
     id: '2',
     emoji: '🏖️',
-    image: require('../../assets/pool-view.jpg'),
+    image: require('../../assets/refonte/transats.jpg'),
     titleKey: 'onboarding2Title',
     subtitleKey: 'onboarding2Subtitle',
   },
   {
     id: '3',
     emoji: '✨',
-    image: require('../../assets/terrace-view.jpg'),
+    image: require('../../assets/refonte/cocktail.jpg'),
     titleKey: 'onboarding3Title',
     subtitleKey: 'onboarding3Subtitle',
   },
@@ -71,9 +63,9 @@ function SlideItem({ item, index, scrollX }: { item: OnboardingSlide; index: num
 
   return (
     <View style={styles.slide}>
-      <ImageBackground source={item.image} style={[styles.slideImage, item.id === '1' && { backgroundColor: '#2a2a1e' }]} resizeMode={item.id === '1' ? 'contain' : 'cover'}>
+      <ImageBackground source={item.image} style={styles.slideImage} imageStyle={WEB_FILL} resizeMode="cover">
         <LinearGradient
-          colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.5)', 'rgba(15,27,45,0.95)']}
+          colors={['rgba(51,21,14,0.05)', 'rgba(51,21,14,0.35)', 'rgba(51,21,14,0.95)']}
           style={StyleSheet.absoluteFill}
         />
       </ImageBackground>
@@ -174,7 +166,7 @@ export default function OnboardingScreen() {
             <Text style={styles.nextText}>
               {isLast ? i18n.t('onboardingStart') : i18n.t('onboardingNext')}
             </Text>
-            <Ionicons name={isLast ? 'checkmark' : 'arrow-forward'} size={18} color={colors.black} />
+            <Ionicons name={isLast ? 'checkmark' : 'arrow-forward'} size={18} color={colors.white} />
           </TouchableOpacity>
         </View>
       </View>
@@ -183,7 +175,7 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0F1B2D' },
+  screen: { flex: 1, backgroundColor: '#33150E' },
   slide: {
     width,
     height,
@@ -200,14 +192,14 @@ const styles = StyleSheet.create({
   },
   slideEmoji: { fontSize: 56 },
   slideTitle: {
-    fontSize: 32,
+    fontSize: 38,
     fontWeight: '800',
     color: colors.white,
-    letterSpacing: 0.5,
+    letterSpacing: -1,
   },
   slideSubtitle: {
     fontSize: 17,
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(255,255,255,0.92)',
     lineHeight: 24,
   },
   controls: {
@@ -238,7 +230,7 @@ const styles = StyleSheet.create({
   },
   skipText: {
     fontSize: 15,
-    color: 'rgba(255,255,255,0.6)',
+    color: 'rgba(255,255,255,0.9)',
     fontWeight: '500',
   },
   nextBtn: {
@@ -248,11 +240,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.sunYellow,
     paddingHorizontal: 24,
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: 30,
   },
   nextText: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.black,
+    color: colors.white,
   },
 });

@@ -1,17 +1,7 @@
+import { KeyboardScreen, ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  Switch,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-  Modal,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, RefreshControl, Switch, Alert, ActivityIndicator, Modal } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Stack, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -263,6 +253,7 @@ export default function BeachManagementScreen() {
 
       {/* Rename sunbed modal */}
       <Modal visible={editingLabel !== null} transparent animationType="fade" onRequestClose={() => setEditingLabel(null)}>
+        <KeyboardScreen>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <Text style={[styles.modalTitle, { color: theme.text }]}>Renommer le transat</Text>
@@ -295,10 +286,12 @@ export default function BeachManagementScreen() {
             </View>
           </View>
         </View>
+        </KeyboardScreen>
       </Modal>
 
       {/* Price edit modal */}
       <Modal visible={editingPrice !== null} transparent animationType="fade" onRequestClose={() => setEditingPrice(null)}>
+        <KeyboardScreen>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
             <Text style={[styles.modalTitle, { color: theme.text }]}>Modifier le prix</Text>
@@ -327,6 +320,7 @@ export default function BeachManagementScreen() {
             </View>
           </View>
         </View>
+        </KeyboardScreen>
       </Modal>
     </View>
   );

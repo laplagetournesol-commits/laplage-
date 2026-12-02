@@ -1,16 +1,11 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Platform } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
 import { colors } from '@/shared/theme/colors';
@@ -28,6 +23,7 @@ import { useRestaurantCapacity } from '@/features/restaurant/hooks/useRestaurant
 import { apiCall } from '@/shared/lib/api';
 import { supabase } from '@/shared/lib/supabase';
 import { i18n } from '@/shared/i18n';
+import { Center, WideCol, WideRow, useWide } from '@/shared/web/responsive';
 
 export default function RestaurantScreen() {
   const { theme } = useSunMode();
@@ -40,6 +36,8 @@ export default function RestaurantScreen() {
   const { zones, loading } = useRestaurantZones(booking.date, booking.time);
   const capacity = useRestaurantCapacity(booking.date, booking.time);
   const [showConfirm, setShowConfirm] = useState(false);
+  // Site sur grand écran : grande photo, puis formulaire en deux colonnes centrées.
+  const wide = useWide();
   const [qrCode, setQrCode] = useState<string | null>(null);
   const [showQR, setShowQR] = useState(false);
   const [qrSnapshot, setQrSnapshot] = useState<{
@@ -114,19 +112,27 @@ export default function RestaurantScreen() {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <View style={[styles.header, { paddingTop: insets.top + 12 }, wide && styles.headerWide]}>
+          <Image source={require('../../assets/refonte/terrasse.jpg')} style={[styles.headerImg, Platform.OS === 'web' && { width: '100%' }, wide && { height: '100%' }]} resizeMode="cover" />
+          <LinearGradient colors={wide ? ['rgba(51,21,14,0)', 'rgba(51,21,14,0.3)', 'rgba(51,21,14,0.8)'] : ['rgba(51,21,14,0.85)', 'rgba(51,21,14,0.35)', 'rgba(51,21,14,0)']} style={StyleSheet.absoluteFill} />
+          <Center>
           {fromMood && (
             <TouchableOpacity onPress={() => router.push('/mood')} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="arrow-back" size={22} color={theme.text} />
-              <Text style={[styles.backLabel, { color: theme.text }]}>{i18n.t('backToSuggestions')}</Text>
+              <Ionicons name="arrow-back" size={22} color={colors.white} />
+              <Text style={[styles.backLabel, { color: colors.white }]}>{i18n.t('backToSuggestions')}</Text>
             </TouchableOpacity>
           )}
-          <Text style={[styles.title, { color: theme.text }]}>{i18n.t('tabRestaurant')}</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+          <Text style={[styles.title, { color: colors.white }, wide && { fontSize: 56, letterSpacing: -1.6 }]}>{i18n.t('tabRestaurant')}</Text>
+          <Text style={[styles.subtitle, { color: colors.white }, wide && { fontSize: 18 }]}>
             {i18n.t('bookYourTable')}
           </Text>
+          </Center>
         </View>
+        <View style={[styles.sheetTop, { backgroundColor: theme.background }]} />
 
+        <Center pad={12}>
+        <WideRow gap={20} style={{ paddingTop: 8 }}>
+        <WideCol>
         {/* Date */}
         <Text style={[styles.sectionLabel, { color: theme.text }]}>{i18n.t('date')}</Text>
         <DateSelector selectedDate={booking.date} onSelect={booking.setDate} />
@@ -138,16 +144,16 @@ export default function RestaurantScreen() {
         {/* Capacité */}
         {!capacity.loading && capacity.maxCovers > 0 && (
           <View style={[styles.capacityBanner, {
-            backgroundColor: capacity.isFull ? 'rgba(220,38,38,0.12)' : 'rgba(34,180,60,0.10)',
+            backgroundColor: capacity.isFull ? 'rgba(220,38,38,0.12)' : 'rgba(14,90,99,0.10)',
             borderColor: capacity.isFull ? 'rgba(220,38,38,0.3)' : 'rgba(34,180,60,0.25)',
           }]}>
             <Ionicons
               name={capacity.isFull ? 'close-circle' : 'people'}
               size={16}
-              color={capacity.isFull ? '#dc2626' : '#22b43c'}
+              color={capacity.isFull ? '#dc2626' : '#0E5A63'}
             />
             <Text style={{
-              color: capacity.isFull ? '#dc2626' : '#22b43c',
+              color: capacity.isFull ? '#dc2626' : '#0E5A63',
               fontWeight: '700',
               fontSize: 13,
               marginLeft: 6,
@@ -159,6 +165,8 @@ export default function RestaurantScreen() {
           </View>
         )}
 
+        </WideCol>
+        <WideCol>
         {/* Zone */}
         <Text style={[styles.sectionLabel, { color: theme.text }]}>{i18n.t('location')}</Text>
         {loading ? (
@@ -185,17 +193,15 @@ export default function RestaurantScreen() {
                     },
                   ]}
                 >
-                  <Ionicons
-                    name={icon as any}
-                    size={24}
-                    color={isSelected ? colors.white : theme.accent}
+                  <Image
+                    source={zone.zone_type === 'terrasse' ? require('../../assets/refonte/transats.jpg') : require('../../assets/refonte/olivier.jpg')}
+                    style={styles.zoneImg}
+                    resizeMode="cover"
                   />
-                  <Text style={[
-                    styles.zoneName,
-                    { color: isSelected ? colors.white : theme.text },
-                  ]}>
-                    {zoneLabel}
-                  </Text>
+                  <View style={[styles.zonePill, isSelected && { backgroundColor: colors.brand }]}>
+                    <Ionicons name={isSelected ? 'checkmark' : (icon as any)} size={16} color={isSelected ? colors.white : colors.black} />
+                    <Text style={[styles.zoneName, { color: isSelected ? colors.white : colors.black }]}>{zoneLabel}</Text>
+                  </View>
                   {isFull && (
                     <View style={styles.fullBadge}>
                       <Text style={styles.fullText}>{i18n.t('full')}</Text>
@@ -263,6 +269,9 @@ export default function RestaurantScreen() {
             size="lg"
           />
         </View>
+        </WideCol>
+        </WideRow>
+        </Center>
 
         <View style={{ height: insets.bottom + 20 }} />
       </ScrollView>
@@ -354,25 +363,33 @@ export default function RestaurantScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { paddingHorizontal: 20, marginBottom: 8 },
+  header: { paddingHorizontal: 20, height: 250, overflow: 'hidden' },
+  headerWide: { height: 360, justifyContent: 'flex-end', paddingBottom: 64, paddingHorizontal: 0 },
+  headerImg: { position: 'absolute', left: 0, right: 0, top: 0, width: undefined, height: 250 },
+  sheetTop: { height: 36, marginTop: -36, borderTopLeftRadius: 36, borderTopRightRadius: 36, marginBottom: -14 },
+  zoneImg: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   backLabel: { fontSize: 16, fontWeight: '500' },
-  title: { fontSize: 28, fontWeight: '800', letterSpacing: 0.5 },
-  subtitle: { fontSize: 13, marginTop: 2 },
-  sectionLabel: { fontSize: 15, fontWeight: '700', paddingHorizontal: 20, marginTop: 16, marginBottom: 4 },
-  capacityBanner: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1 },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -1 },
+  subtitle: { fontSize: 15, fontWeight: '600', marginTop: 2 },
+  sectionLabel: { fontSize: 18, fontWeight: '800', paddingHorizontal: 20, marginTop: 16, marginBottom: 4 },
+  capacityBanner: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginTop: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 24, borderWidth: 0 },
   zonesRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingVertical: 8 },
   zoneCard: {
     flex: 1,
-    alignItems: 'center',
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    height: 140,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-start',
+    padding: 0,
+    borderRadius: 28,
+    borderWidth: 4,
     gap: 6,
+    overflow: 'hidden',
   },
+  zonePill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, margin: 8 },
   zoneName: { fontSize: 15, fontWeight: '700' },
   fullBadge: {
-    backgroundColor: 'rgba(201, 64, 64, 0.15)',
+    backgroundColor: '#fff',
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
@@ -382,19 +399,20 @@ const styles = StyleSheet.create({
   guestRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     gap: 20,
     marginHorizontal: 20,
     marginVertical: 8,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+    padding: 8,
+    borderRadius: 34,
+    borderWidth: 0,
   },
   guestBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1.5,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    borderWidth: 0,
+    backgroundColor: '#FFF6EC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -405,17 +423,17 @@ const styles = StyleSheet.create({
     gap: 10,
     marginHorizontal: 20,
     marginTop: 16,
-    padding: 14,
-    borderRadius: 12,
+    padding: 18,
+    borderRadius: 28,
   },
   preAuthText: { fontSize: 14, fontWeight: '600' },
-  preAuthSubtext: { fontSize: 11, marginTop: 2, fontStyle: 'italic' },
+  preAuthSubtext: { fontSize: 13, marginTop: 2 },
   specialInput: {
     marginHorizontal: 20,
     marginTop: 8,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
+    borderWidth: 0,
+    borderRadius: 28,
+    padding: 18,
     fontSize: 14,
     minHeight: 60,
     textAlignVertical: 'top',

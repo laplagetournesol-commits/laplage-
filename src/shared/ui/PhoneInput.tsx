@@ -1,14 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  TextInput,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-  Modal as RNModal,
-  type ViewStyle,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, FlatList, Modal as RNModal, type ViewStyle } from 'react-native';
+import { KeyboardScreen } from '@/shared/ui/Keyboard';
+import { TextInput, Text } from '@/shared/ui/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useSunMode } from '@/shared/theme';
 import { colors } from '@/shared/theme/colors';
@@ -81,8 +74,11 @@ export function PhoneInput({
   const filtered = useMemo(() => {
     const q = normalize(query.trim());
     if (!q) return COUNTRIES;
+    const qDigits = q.replace(/\D/g, '');
     return COUNTRIES.filter(
-      (c) => normalize(c.name).includes(q) || c.dial.includes(q.replace(/\D/g, '')),
+      // nom (ex. "Espagne") OU indicatif — mais on ne filtre par indicatif QUE s'il y a
+      // des chiffres, sinon c.dial.includes('') matchait tous les pays (recherche cassée).
+      (c) => normalize(c.name).includes(q) || (qDigits !== '' && c.dial.includes(qDigits)),
     );
   }, [query]);
 
@@ -123,7 +119,7 @@ export function PhoneInput({
       {error && <Text style={styles.error}>{error}</Text>}
 
       <RNModal visible={pickerOpen} transparent animationType="slide" onRequestClose={() => setPickerOpen(false)} statusBarTranslucent>
-        <View style={styles.overlay}>
+        <KeyboardScreen style={styles.backdrop}><View style={styles.overlay}>
           <View style={[styles.sheet, { backgroundColor: theme.background }]}>
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: theme.text }]}>Pays</Text>
@@ -147,6 +143,7 @@ export function PhoneInput({
               data={filtered}
               keyExtractor={(c) => c.iso}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               ListHeaderComponent={showManual ? (
                 <TouchableOpacity
                   style={[styles.row, { borderBottomColor: theme.cardBorder }]}
@@ -174,7 +171,7 @@ export function PhoneInput({
               )}
             />
           </View>
-        </View>
+        </View></KeyboardScreen>
       </RNModal>
     </View>
   );
@@ -184,7 +181,7 @@ const styles = StyleSheet.create({
   container: { marginBottom: 16 },
   label: { fontSize: 13, fontWeight: '600', marginBottom: 6, letterSpacing: 0.3 },
   inputContainer: {
-    flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1.5, height: 50,
+    flexDirection: 'row', alignItems: 'center', borderRadius: 26, borderWidth: 1.5, height: 52,
     paddingRight: 14,
   },
   countryBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: '100%' },
@@ -193,7 +190,8 @@ const styles = StyleSheet.create({
   divider: { width: 1, height: '60%', marginRight: 10 },
   input: { flex: 1, fontSize: 15, height: '100%' },
   error: { color: colors.accentRed, fontSize: 12, marginTop: 4, marginLeft: 4 },
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  backdrop: { backgroundColor: 'rgba(0,0,0,0.5)' },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
   sheet: { height: '75%', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20 },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   sheetTitle: { fontSize: 18, fontWeight: '700' },

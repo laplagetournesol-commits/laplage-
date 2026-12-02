@@ -1,16 +1,7 @@
+import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  RefreshControl,
-  ActivityIndicator,
-  Alert,
-  TextInput,
-  Linking,
-} from 'react-native';
+import { View, StyleSheet, TouchableOpacity, RefreshControl, ActivityIndicator, Alert, Linking } from 'react-native';
+import { Text, TextInput } from '@/shared/ui/Text';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -99,6 +90,10 @@ export default function ReservationsScreen() {
     : 'all');
   const [tab, setTab] = useState<TabType>(initialTab);
   const [dateFilter, setDateFilter] = useState<DateFilter>(initialFilter);
+  // Calendrier : date précise choisie (null = filtres rapides) + mois affiché + visibilité.
+  const [specificDate, setSpecificDate] = useState<string | null>(null);
+  const [calVisible, setCalVisible] = useState(false);
+  const [calMonth, setCalMonth] = useState(() => { const d = new Date(); d.setDate(1); d.setHours(12, 0, 0, 0); return d; });
   const [serviceFilter, setServiceFilter] = useState<'lunch' | 'dinner' | null>(
     params.service === 'lunch' ? 'lunch' : params.service === 'dinner' ? 'dinner' : null,
   );
@@ -246,7 +241,8 @@ export default function ReservationsScreen() {
 
   const fetchReservations = async () => {
     setLoading(true);
-    const range = getDateRange(dateFilter);
+    // Date précise (calendrier) prioritaire sur les filtres rapides.
+    const range = specificDate ? { from: specificDate, to: specificDate } : getDateRange(dateFilter);
 
     if (tab === 'beach') {
       let q = supabase
@@ -323,7 +319,7 @@ export default function ReservationsScreen() {
 
   useEffect(() => {
     fetchReservations();
-  }, [tab, dateFilter, serviceFilter]);
+  }, [tab, dateFilter, serviceFilter, specificDate]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -499,21 +495,109 @@ export default function ReservationsScreen() {
         ),
       }} />
 
-      {/* Date filters */}
-      <View style={styles.dateFilterRow}>
-        {DATE_FILTERS.map((f) => (
+      {/* Date filters — rangée défilante horizontalement pour que rien ne soit coupé. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.dateFilterRow}
+      >
+        {/* Bouton calendrier EN PREMIER : choisir une date précise (mois passés inclus). */}
+        <TouchableOpacity
+          onPress={() => setCalVisible((v) => !v)}
+          style={[
+            styles.dateFilterBtn,
+            { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: specificDate || calVisible ? colors.brand : theme.card, borderColor: specificDate || calVisible ? colors.brand : theme.cardBorder },
+          ]}
+        >
+          <Ionicons name="calendar" size={13} color={specificDate || calVisible ? colors.white : theme.textSecondary} />
+          <Text style={[styles.dateFilterText, { color: specificDate || calVisible ? colors.white : theme.textSecondary }]}>
+            {specificDate ? specificDate.slice(5).replace('-', '/') : 'Calendrier'}
+          </Text>
+        </TouchableOpacity>
+        {DATE_FILTERS.map((f) => {
+          const active = !specificDate && dateFilter === f.key;
+          return (
           <TouchableOpacity
             key={f.key}
-            onPress={() => setDateFilter(f.key)}
+            onPress={() => { setDateFilter(f.key); setSpecificDate(null); }}
             style={[
               styles.dateFilterBtn,
-              { backgroundColor: dateFilter === f.key ? colors.brand : theme.card, borderColor: dateFilter === f.key ? colors.brand : theme.cardBorder },
+              { backgroundColor: active ? colors.brand : theme.card, borderColor: active ? colors.brand : theme.cardBorder },
             ]}
           >
-            <Text style={[styles.dateFilterText, { color: dateFilter === f.key ? colors.white : theme.textSecondary }]}>{i18n.t(f.labelKey)}</Text>
+            <Text style={[styles.dateFilterText, { color: active ? colors.white : theme.textSecondary }]}>{i18n.t(f.labelKey)}</Text>
           </TouchableOpacity>
-        ))}
-      </View>
+          );
+        })}
+      </ScrollView>
+
+      {/* Mini-calendrier mensuel : navigation mois précédents/suivants, tap sur un jour. */}
+      {calVisible && (
+        <View style={[styles.calCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          <View style={styles.calHeader}>
+            <TouchableOpacity
+              onPress={() => setCalMonth((m) => { const d = new Date(m); d.setMonth(d.getMonth() - 1); return d; })}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="chevron-back" size={20} color={theme.text} />
+            </TouchableOpacity>
+            <Text style={[styles.calMonthLabel, { color: theme.text }]}>
+              {calMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setCalMonth((m) => { const d = new Date(m); d.setMonth(d.getMonth() + 1); return d; })}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="chevron-forward" size={20} color={theme.text} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.calDowRow}>
+            {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => (
+              <Text key={i} style={[styles.calDowCell, { color: theme.textSecondary }]}>{d}</Text>
+            ))}
+          </View>
+          <View style={styles.calGrid}>
+            {(() => {
+              const year = calMonth.getFullYear();
+              const month = calMonth.getMonth();
+              const first = new Date(year, month, 1);
+              // Décalage : semaine commence lundi (getDay: 0=dim).
+              const lead = (first.getDay() + 6) % 7;
+              const daysInMonth = new Date(year, month + 1, 0).getDate();
+              const cells: (string | null)[] = [];
+              for (let i = 0; i < lead; i++) cells.push(null);
+              for (let day = 1; day <= daysInMonth; day++) {
+                cells.push(formatLocalDate(new Date(year, month, day)));
+              }
+              return cells.map((ds, i) => {
+                if (!ds) return <View key={`e${i}`} style={styles.calCell} />;
+                const isSel = specificDate === ds;
+                return (
+                  <TouchableOpacity
+                    key={ds}
+                    style={styles.calCell}
+                    onPress={() => { setSpecificDate(ds); setCalVisible(false); }}
+                  >
+                    <View style={[styles.calCellInner, isSel && { backgroundColor: colors.brand }]}>
+                      <Text style={[styles.calCellText, { color: isSel ? colors.white : theme.text }]}>
+                        {Number(ds.slice(8))}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              });
+            })()}
+          </View>
+          {specificDate && (
+            <TouchableOpacity
+              onPress={() => { setSpecificDate(null); setCalVisible(false); }}
+              style={styles.calClear}
+            >
+              <Text style={[styles.calClearText, { color: colors.accentRed }]}>Réinitialiser</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       {/* Tabs */}
       <View style={styles.tabRow}>
@@ -949,6 +1033,17 @@ const styles = StyleSheet.create({
     paddingVertical: 6, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1,
   },
   dateFilterText: { fontSize: 12, fontWeight: '600' },
+  calCard: { marginHorizontal: 20, marginTop: 12, padding: 12, borderRadius: 14, borderWidth: 1 },
+  calHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  calMonthLabel: { fontSize: 15, fontWeight: '700', textTransform: 'capitalize' },
+  calDowRow: { flexDirection: 'row', marginBottom: 4 },
+  calDowCell: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600' },
+  calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  calCell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: 2 },
+  calCellInner: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  calCellText: { fontSize: 14, fontWeight: '600' },
+  calClear: { alignItems: 'center', paddingTop: 8 },
+  calClearText: { fontSize: 13, fontWeight: '600' },
   resRight: { flexDirection: 'column', alignItems: 'flex-end', gap: 4 },
   checkInBtn: { padding: 2 },
   searchBar: {
