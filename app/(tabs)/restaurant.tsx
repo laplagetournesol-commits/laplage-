@@ -2,7 +2,7 @@ import { ScrollView } from '@/shared/ui/Keyboard';
 import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Platform } from 'react-native';
 import { Text, TextInput } from '@/shared/ui/Text';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -28,7 +28,6 @@ import { Center, WideCol, WideRow, useWide } from '@/shared/web/responsive';
 export default function RestaurantScreen() {
   const { theme } = useSunMode();
   const insets = useSafeAreaInsets();
-  const { fromMood } = useLocalSearchParams<{ fromMood?: string }>();
   const { user } = useAuth();
   const booking = useRestaurantBooking();
   const { pay } = usePayment();
@@ -116,12 +115,6 @@ export default function RestaurantScreen() {
           <Image source={require('../../assets/refonte/terrasse.jpg')} style={[styles.headerImg, Platform.OS === 'web' && { width: '100%' }, wide && { height: '100%' }]} resizeMode="cover" />
           <LinearGradient colors={wide ? ['rgba(51,21,14,0)', 'rgba(51,21,14,0.3)', 'rgba(51,21,14,0.8)'] : ['rgba(51,21,14,0.85)', 'rgba(51,21,14,0.35)', 'rgba(51,21,14,0)']} style={StyleSheet.absoluteFill} />
           <Center>
-          {fromMood && (
-            <TouchableOpacity onPress={() => router.push('/mood')} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Ionicons name="arrow-back" size={22} color={colors.white} />
-              <Text style={[styles.backLabel, { color: colors.white }]}>{i18n.t('backToSuggestions')}</Text>
-            </TouchableOpacity>
-          )}
           <Text style={[styles.title, { color: colors.white }, wide && { fontSize: 56, letterSpacing: -1.6 }]}>{i18n.t('tabRestaurant')}</Text>
           <Text style={[styles.subtitle, { color: colors.white }, wide && { fontSize: 18 }]}>
             {i18n.t('bookYourTable')}

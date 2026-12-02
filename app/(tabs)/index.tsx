@@ -101,7 +101,6 @@ export default function HomeScreen() {
   const chips: { label: string; go: () => void }[] = [
     { label: i18n.t('menu') ?? 'Menu', go: () => router.push('/menu') },
     { label: i18n.t('socialTitle') ?? 'À la plage', go: () => router.push('/social') },
-    { label: i18n.t('moodAI'), go: () => router.push('/mood') },
     ...(orderEnabled ? [{ label: i18n.t('orderFromSunbed') ?? 'Commander', go: () => router.push('/order') }] : []),
   ];
 

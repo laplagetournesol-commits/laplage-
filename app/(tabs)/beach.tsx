@@ -24,7 +24,7 @@ import { Center, useWide } from '@/shared/web/responsive';
 export default function BeachScreen() {
   const { theme } = useSunMode();
   const insets = useSafeAreaInsets();
-  const { fromMood, modify } = useLocalSearchParams<{ fromMood?: string; modify?: string }>();
+  const { modify } = useLocalSearchParams<{ modify?: string }>();
   const booking = useBeachBooking();
   const { sunbeds, zones, loading, availableCount, totalCount } = useSunbeds(booking.date);
   const { addons: allAddons } = useAddons(booking.date);
@@ -152,12 +152,6 @@ export default function BeachScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: palette.sand }, wide && { paddingTop: 24 }]}>
         <Center max={1060}>
-        {fromMood && (
-          <TouchableOpacity onPress={() => router.push('/mood')} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Ionicons name="arrow-back" size={22} color={theme.text} />
-            <Text style={[styles.backText, { color: theme.text }]}>{i18n.t('backToSuggestions')}</Text>
-          </TouchableOpacity>
-        )}
         <View style={styles.headerRow}>
           <View>
             <Text style={[styles.title, { color: theme.text }, wide && { fontSize: 44 }]}>{i18n.t('theBeach')}</Text>
