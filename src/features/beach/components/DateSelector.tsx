@@ -13,6 +13,9 @@ import { useFocusEffect } from 'expo-router';
 interface DateSelectorProps {
   selectedDate: string;
   onSelect: (date: string) => void;
+  // Espace gérant : jours autorisés dans le calendrier (par défaut : à partir d'aujourd'hui).
+  minDate?: string;
+  maxDate?: string;
 }
 
 function getNext14Days(): { date: string; dayName: string; dayNum: string; month: string; isToday: boolean }[] {
@@ -34,7 +37,7 @@ function getNext14Days(): { date: string; dayName: string; dayNum: string; month
   return days;
 }
 
-export function DateSelector({ selectedDate, onSelect }: DateSelectorProps) {
+export function DateSelector({ selectedDate, onSelect, minDate, maxDate }: DateSelectorProps) {
   const { theme } = useSunMode();
   const [calendarOpen, setCalendarOpen] = useState(false);
   // Ferme le calendrier quand on quitte l'écran (lien, notification) : sinon il reste affiché par-dessus l'écran suivant.
@@ -127,6 +130,8 @@ export function DateSelector({ selectedDate, onSelect }: DateSelectorProps) {
         onClose={() => setCalendarOpen(false)}
         selectedDate={selectedDate}
         onSelect={onSelect}
+        minDate={minDate}
+        maxDate={maxDate}
       />
     </>
   );

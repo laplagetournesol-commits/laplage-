@@ -14,6 +14,8 @@ interface CalendarPickerProps {
   selectedDate: string;
   onSelect: (date: string) => void;
   minDate?: string;
+  // Dernier jour choisissable (facultatif) : bloque aussi la flèche « après ».
+  maxDate?: string;
 }
 
 const WEEKDAY_KEYS = ['dayMon', 'dayTue', 'dayWed', 'dayThu', 'dayFri', 'daySat', 'daySun'] as const;
@@ -22,7 +24,7 @@ const MONTH_KEYS = [
   'monthJul', 'monthAug', 'monthSep', 'monthOct', 'monthNov', 'monthDec',
 ] as const;
 
-export function CalendarPicker({ visible, onClose, selectedDate, onSelect, minDate }: CalendarPickerProps) {
+export function CalendarPicker({ visible, onClose, selectedDate, onSelect, minDate, maxDate }: CalendarPickerProps) {
   const { theme } = useSunMode();
   const initial = selectedDate ? new Date(selectedDate + 'T00:00:00') : new Date();
   const [viewYear, setViewYear] = useState(initial.getFullYear());
@@ -32,6 +34,11 @@ export function CalendarPicker({ visible, onClose, selectedDate, onSelect, minDa
   const min = minDate ?? today;
 
   const days = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
+  // Flèches limitées au mois du premier / dernier jour autorisé.
+  const viewIdx = viewYear * 12 + viewMonth;
+  const idxOf = (ds: string) => Number(ds.slice(0, 4)) * 12 + Number(ds.slice(5, 7)) - 1;
+  const canPrev = minDate ? viewIdx > idxOf(min) : true;
+  const canNext = maxDate ? viewIdx < idxOf(maxDate) : true;
 
   const goPrev = () => {
     if (viewMonth === 0) {
@@ -53,13 +60,13 @@ export function CalendarPicker({ visible, onClose, selectedDate, onSelect, minDa
   return (
     <Modal visible={visible} onClose={onClose} title={i18n.t('selectDate') ?? 'Choisir une date'}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={goPrev} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity onPress={goPrev} disabled={!canPrev} style={{ opacity: canPrev ? 1 : 0.25 }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="chevron-back" size={22} color={theme.text} />
         </TouchableOpacity>
         <Text style={[styles.monthLabel, { color: theme.text }]}>
           {i18n.t(MONTH_KEYS[viewMonth])} {viewYear}
         </Text>
-        <TouchableOpacity onPress={goNext} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity onPress={goNext} disabled={!canNext} style={{ opacity: canNext ? 1 : 0.25 }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Ionicons name="chevron-forward" size={22} color={theme.text} />
         </TouchableOpacity>
       </View>
@@ -79,7 +86,7 @@ export function CalendarPicker({ visible, onClose, selectedDate, onSelect, minDa
               if (!cell) {
                 return <View key={`empty-${w}-${i}`} style={styles.cell} />;
               }
-              const isPast = cell.dateStr < min;
+              const isPast = cell.dateStr < min || (!!maxDate && cell.dateStr > maxDate);
               const isSelected = cell.dateStr === selectedDate;
               const isToday = cell.dateStr === today;
 

@@ -94,6 +94,34 @@ export default function ReservationsScreen() {
   const [specificDate, setSpecificDate] = useState<string | null>(null);
   const [calVisible, setCalVisible] = useState(false);
   const [calMonth, setCalMonth] = useState(() => { const d = new Date(); d.setDate(1); d.setHours(12, 0, 0, 0); return d; });
+  // Flèches avant / après : un an en arrière et un an en avant, pas plus.
+  const monthIdx = (d: Date) => d.getFullYear() * 12 + d.getMonth();
+  const nowIdx = monthIdx(new Date());
+  const canPrev = monthIdx(calMonth) > nowIdx - 12;
+  const canNext = monthIdx(calMonth) < nowIdx + 12;
+  // Nombre de réservations (transats / restaurant) par jour du mois affiché, hors annulées.
+  const [calCounts, setCalCounts] = useState<Record<string, { beach: number; resto: number }>>({});
+  useEffect(() => {
+    if (!calVisible) return;
+    let alive = true;
+    const y = calMonth.getFullYear();
+    const m = calMonth.getMonth();
+    const from = formatLocalDate(new Date(y, m, 1));
+    const to = formatLocalDate(new Date(y, m + 1, 0));
+    const ok = ['confirmed', 'checked_in', 'no_show'];
+    setCalCounts({});
+    Promise.all([
+      supabase.from('beach_reservations').select('date').in('status', ok).gte('date', from).lte('date', to),
+      supabase.from('restaurant_reservations').select('date').in('status', ok).gte('date', from).lte('date', to),
+    ]).then(([b, r]) => {
+      if (!alive) return;
+      const c: Record<string, { beach: number; resto: number }> = {};
+      for (const x of (b.data ?? []) as { date: string }[]) (c[x.date] ??= { beach: 0, resto: 0 }).beach++;
+      for (const x of (r.data ?? []) as { date: string }[]) (c[x.date] ??= { beach: 0, resto: 0 }).resto++;
+      setCalCounts(c);
+    });
+    return () => { alive = false; };
+  }, [calVisible, calMonth]);
   const [serviceFilter, setServiceFilter] = useState<'lunch' | 'dinner' | null>(
     params.service === 'lunch' ? 'lunch' : params.service === 'dinner' ? 'dinner' : null,
   );
@@ -537,6 +565,9 @@ export default function ReservationsScreen() {
           <View style={styles.calHeader}>
             <TouchableOpacity
               onPress={() => setCalMonth((m) => { const d = new Date(m); d.setMonth(d.getMonth() - 1); return d; })}
+              disabled={!canPrev}
+              style={{ opacity: canPrev ? 1 : 0.25 }}
+              accessibilityLabel="Mois précédent"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons name="chevron-back" size={20} color={theme.text} />
@@ -546,6 +577,9 @@ export default function ReservationsScreen() {
             </Text>
             <TouchableOpacity
               onPress={() => setCalMonth((m) => { const d = new Date(m); d.setMonth(d.getMonth() + 1); return d; })}
+              disabled={!canNext}
+              style={{ opacity: canNext ? 1 : 0.25 }}
+              accessibilityLabel="Mois suivant"
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons name="chevron-forward" size={20} color={theme.text} />
@@ -572,21 +606,38 @@ export default function ReservationsScreen() {
               return cells.map((ds, i) => {
                 if (!ds) return <View key={`e${i}`} style={styles.calCell} />;
                 const isSel = specificDate === ds;
+                const isToday = ds === formatLocalDate(new Date());
+                const n = calCounts[ds];
                 return (
                   <TouchableOpacity
                     key={ds}
                     style={styles.calCell}
-                    onPress={() => { setSpecificDate(ds); setCalVisible(false); }}
+                    onPress={() => {
+                      // Jour sans réservation dans l'onglet affiché mais avec dans l'autre : on bascule.
+                      if (n && tab === 'beach' && !n.beach && n.resto) setTab('restaurant');
+                      if (n && tab === 'restaurant' && !n.resto && n.beach) { setTab('beach'); setServiceFilter(null); }
+                      setSpecificDate(ds); setCalVisible(false);
+                    }}
                   >
-                    <View style={[styles.calCellInner, isSel && { backgroundColor: colors.brand }]}>
+                    <View style={[styles.calCellInner, isSel && { backgroundColor: colors.brand }, !isSel && isToday && { borderWidth: 1.5, borderColor: colors.brand }]}>
                       <Text style={[styles.calCellText, { color: isSel ? colors.white : theme.text }]}>
                         {Number(ds.slice(8))}
                       </Text>
+                    </View>
+                    <View style={styles.calCounts}>
+                      {!!n?.beach && <Text style={[styles.calCount, { color: colors.terracotta }]}>{n.beach}</Text>}
+                      {!!n?.resto && <Text style={[styles.calCount, { color: colors.deepSea }]}>{n.resto}</Text>}
                     </View>
                   </TouchableOpacity>
                 );
               });
             })()}
+          </View>
+          <View style={styles.calLegend}>
+            <Ionicons name="umbrella" size={12} color={colors.terracotta} />
+            <Text style={[styles.calLegendText, { color: theme.textSecondary }]}>Transats</Text>
+            <Ionicons name="restaurant" size={12} color={colors.deepSea} style={{ marginLeft: 12 }} />
+            <Text style={[styles.calLegendText, { color: theme.textSecondary }]}>Restaurant</Text>
           </View>
           {specificDate && (
             <TouchableOpacity
@@ -1039,8 +1090,12 @@ const styles = StyleSheet.create({
   calDowRow: { flexDirection: 'row', marginBottom: 4 },
   calDowCell: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  calCell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: 2 },
-  calCellInner: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  calCell: { width: `${100 / 7}%`, height: 54, alignItems: 'center', justifyContent: 'flex-start', paddingTop: 2 },
+  calCellInner: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  calCounts: { flexDirection: 'row', gap: 4, height: 16, alignItems: 'center' },
+  calCount: { fontSize: 11, fontWeight: '800' },
+  calLegend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 6 },
+  calLegendText: { fontSize: 12, fontWeight: '600' },
   calCellText: { fontSize: 14, fontWeight: '600' },
   calClear: { alignItems: 'center', paddingTop: 8 },
   calClearText: { fontSize: 13, fontWeight: '600' },

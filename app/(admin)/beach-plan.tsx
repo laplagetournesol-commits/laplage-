@@ -83,7 +83,13 @@ export default function BeachPlanScreen() {
         ),
       }} />
 
-      <DateSelector selectedDate={date} onSelect={setDate} />
+      {/* Gérant : on peut revoir le plan d'un jour passé (un an en arrière) et jusqu'à un an en avant. */}
+      <DateSelector
+        selectedDate={date}
+        onSelect={setDate}
+        minDate={formatLocalDate(new Date(new Date().getFullYear() - 1, new Date().getMonth(), new Date().getDate()))}
+        maxDate={formatLocalDate(new Date(new Date().getFullYear() + 1, new Date().getMonth(), new Date().getDate()))}
+      />
 
       <View style={[styles.hint, { borderColor: theme.cardBorder }]}>
         <Ionicons name="information-circle-outline" size={16} color={theme.textSecondary} />
