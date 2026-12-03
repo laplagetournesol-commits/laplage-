@@ -59,6 +59,19 @@ const DATE_FILTERS: { key: DateFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'all' },
 ];
 
+// La base renvoie au plus 1000 lignes par requête : on charge par paquets de 1000
+// (sinon « Tout » s'arrêtait à 1000 et les réservations récentes manquaient).
+async function fetchAllPages(build: () => any): Promise<any[]> {
+  const out: any[] = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error || !data) break;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+
 function getDateRange(filter: DateFilter): { from?: string; to?: string } {
   const today = new Date();
   const fmt = (d: Date) => formatLocalDate(d);
@@ -111,13 +124,13 @@ export default function ReservationsScreen() {
     const ok = ['confirmed', 'checked_in', 'no_show'];
     setCalCounts({});
     Promise.all([
-      supabase.from('beach_reservations').select('date').in('status', ok).gte('date', from).lte('date', to),
-      supabase.from('restaurant_reservations').select('date').in('status', ok).gte('date', from).lte('date', to),
+      fetchAllPages(() => supabase.from('beach_reservations').select('id, date').in('status', ok).gte('date', from).lte('date', to).order('id')),
+      fetchAllPages(() => supabase.from('restaurant_reservations').select('id, date').in('status', ok).gte('date', from).lte('date', to).order('id')),
     ]).then(([b, r]) => {
       if (!alive) return;
       const c: Record<string, { beach: number; resto: number }> = {};
-      for (const x of (b.data ?? []) as { date: string }[]) (c[x.date] ??= { beach: 0, resto: 0 }).beach++;
-      for (const x of (r.data ?? []) as { date: string }[]) (c[x.date] ??= { beach: 0, resto: 0 }).resto++;
+      for (const x of b as { date: string }[]) (c[x.date] ??= { beach: 0, resto: 0 }).beach++;
+      for (const x of r as { date: string }[]) (c[x.date] ??= { beach: 0, resto: 0 }).resto++;
       setCalCounts(c);
     });
     return () => { alive = false; };
@@ -273,13 +286,15 @@ export default function ReservationsScreen() {
     const range = specificDate ? { from: specificDate, to: specificDate } : getDateRange(dateFilter);
 
     if (tab === 'beach') {
-      let q = supabase
-        .from('beach_reservations')
-        .select('id, status, date, guest_count, guest_name, guest_phone, guest_email, deposit_paid, deposit_amount, guest_payment_requested, guest_confirmed, notes, created_at, profile:profiles(full_name, phone), sunbed:sunbeds!sunbed_id(label), linked_sunbeds:beach_reservation_sunbeds(sunbed:sunbeds(label))')
-        .in('status', ['confirmed', 'checked_in', 'no_show', 'cancelled']);
-      if (range.from) q = q.gte('date', range.from);
-      if (range.to) q = q.lte('date', range.to);
-      const { data } = await q.order('date', { ascending: true }).order('created_at', { ascending: false });
+      const data = await fetchAllPages(() => {
+        let q = supabase
+          .from('beach_reservations')
+          .select('id, status, date, guest_count, guest_name, guest_phone, guest_email, deposit_paid, deposit_amount, guest_payment_requested, guest_confirmed, notes, created_at, profile:profiles(full_name, phone), sunbed:sunbeds!sunbed_id(label), linked_sunbeds:beach_reservation_sunbeds(sunbed:sunbeds(label))')
+          .in('status', ['confirmed', 'checked_in', 'no_show', 'cancelled']);
+        if (range.from) q = q.gte('date', range.from);
+        if (range.to) q = q.lte('date', range.to);
+        return q.order('date', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true });
+      });
 
       setReservations(
         (data ?? []).map((r: any) => {
@@ -307,14 +322,16 @@ export default function ReservationsScreen() {
         }),
       );
     } else {
-      let q = supabase
-        .from('restaurant_reservations')
-        .select('id, status, date, guest_count, time_slot, time, guest_name, guest_phone, guest_email, deposit_paid, deposit_amount, guest_payment_requested, guest_confirmed, notes, table_numbers, created_at, profile:profiles(full_name, phone), table:restaurant_tables(label)')
-        .in('status', ['confirmed', 'checked_in', 'no_show', 'cancelled']);
-      if (range.from) q = q.gte('date', range.from);
-      if (range.to) q = q.lte('date', range.to);
-      if (serviceFilter) q = q.eq('time_slot', serviceFilter);
-      const { data } = await q.order('date', { ascending: true }).order('created_at', { ascending: false });
+      const data = await fetchAllPages(() => {
+        let q = supabase
+          .from('restaurant_reservations')
+          .select('id, status, date, guest_count, time_slot, time, guest_name, guest_phone, guest_email, deposit_paid, deposit_amount, guest_payment_requested, guest_confirmed, notes, table_numbers, created_at, profile:profiles(full_name, phone), table:restaurant_tables(label)')
+          .in('status', ['confirmed', 'checked_in', 'no_show', 'cancelled']);
+        if (range.from) q = q.gte('date', range.from);
+        if (range.to) q = q.lte('date', range.to);
+        if (serviceFilter) q = q.eq('time_slot', serviceFilter);
+        return q.order('date', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true });
+      });
 
       setReservations(
         (data ?? []).map((r: any) => ({
@@ -527,6 +544,8 @@ export default function ReservationsScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        // Sur iPhone, sans ça la liste en dessous écrase la rangée en une fine ligne.
+        style={{ flexGrow: 0, flexShrink: 0 }}
         contentContainerStyle={styles.dateFilterRow}
       >
         {/* Bouton calendrier EN PREMIER : choisir une date précise (mois passés inclus). */}
