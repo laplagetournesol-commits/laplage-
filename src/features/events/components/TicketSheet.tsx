@@ -171,9 +171,6 @@ export function TicketSheet({ visible, onClose, event, onPurchased }: TicketShee
               style={{ marginTop: 8 }}
             />
 
-            <Text style={[styles.remaining, { color: theme.textSecondary }]}>
-              {event.capacity - event.tickets_sold} {event.capacity - event.tickets_sold > 1 ? i18n.t('spotsLeftPlural') : i18n.t('spotsLeft')}
-            </Text>
           </>
         )}
       </View>

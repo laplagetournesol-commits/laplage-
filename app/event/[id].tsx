@@ -98,7 +98,6 @@ export default function EventDetailScreen() {
   }
 
   const cat = CATEGORY_CONFIG[event.category] ?? CATEGORY_CONFIG.special;
-  const fillRate = event.tickets_sold / event.capacity;
   const isSoldOut = event.tickets_sold >= event.capacity;
   // Événement passé (ouvert par un lien direct) : plus de réservation possible.
   const nowD = new Date();
@@ -206,34 +205,14 @@ export default function EventDetailScreen() {
                 </Text>
               </View>
             </View>
-            <View style={styles.infoRow}>
-              <Ionicons name="people-outline" size={18} color={theme.accent} />
-              <View>
-                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>{i18n.t('capacity')}</Text>
-                <Text style={[styles.infoValue, { color: theme.text }]}>
-                  {event.tickets_sold}/{event.capacity} {i18n.t('places')}
-                </Text>
-              </View>
-            </View>
           </View>
 
-          {/* Fill bar */}
-          <View style={styles.fillSection}>
-            <View style={[styles.fillBar, { backgroundColor: theme.cardBorder }]}>
-              <View
-                style={[
-                  styles.fillProgress,
-                  {
-                    width: `${Math.min(fillRate * 100, 100)}%`,
-                    backgroundColor: fillRate > 0.8 ? colors.accentRed : colors.sage,
-                  },
-                ]}
-              />
+          {/* Nombre de participants masqué (19/12) : seul « Complet » reste affiché */}
+          {isSoldOut && (
+            <View style={styles.fillSection}>
+              <Text style={[styles.fillText, { color: colors.accentRed }]}>{i18n.t('full')}</Text>
             </View>
-            <Text style={[styles.fillText, { color: theme.textSecondary }]}>
-              {isSoldOut ? i18n.t('full') : i18n.t('filledPercent').replace('{{percent}}', String(Math.round(fillRate * 100)))}
-            </Text>
-          </View>
+          )}
 
           {/* Description */}
           <Text style={[styles.description, { color: theme.text }]}>{event.description}</Text>

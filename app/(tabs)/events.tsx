@@ -172,7 +172,6 @@ export default function EventsScreen() {
           <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 24 } : undefined}>
           {events.map((event) => {
             const cat = CATEGORY_CONFIG[event.category] ?? CATEGORY_CONFIG.special;
-            const fillRate = event.tickets_sold / event.capacity;
             const isFree = event.standard_price === 0;
 
             return (
@@ -252,23 +251,12 @@ export default function EventsScreen() {
                       </View>
                     )}
 
-                    {/* Jauge de remplissage */}
-                    <View style={styles.fillRow}>
-                      <View style={[styles.fillBar, { backgroundColor: theme.cardBorder }]}>
-                        <View
-                          style={[
-                            styles.fillProgress,
-                            {
-                              width: `${Math.min(fillRate * 100, 100)}%`,
-                              backgroundColor: fillRate > 0.8 ? colors.accentRed : cat.color,
-                            },
-                          ]}
-                        />
+                    {/* Nombre de participants masqué (19/12) : seul « Complet » reste affiché */}
+                    {event.tickets_sold >= event.capacity && (
+                      <View style={styles.fillRow}>
+                        <Text style={[styles.fillText, { color: colors.accentRed }]}>{i18n.t('full')}</Text>
                       </View>
-                      <Text style={[styles.fillText, { color: theme.textSecondary }]}>
-                        {event.tickets_sold}/{event.capacity}
-                      </Text>
-                    </View>
+                    )}
 
                     {/* Footer */}
                     <View style={styles.eventFooter}>
