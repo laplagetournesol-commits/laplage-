@@ -26,7 +26,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "com.lestournesols.app",
-      "versionCode": 80,
+      "versionCode": 81,
       "predictiveBackGestureEnabled": false
     },
     "web": {
